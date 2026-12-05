@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Channel Automate</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #0f1115; color: #e8eaf0; }
+  header { background: #171a21; padding: 18px 22px; border-bottom: 1px solid #2a2f3a; }
+  header h1 { margin: 0; font-size: 20px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px; }
+  section { background: #171a21; border: 1px solid #2a2f3a; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  h2 { margin: 0 0 10px; font-size: 16px; }
+  h3 { margin: 14px 0 6px; font-size: 14px; color: #c8d0de; }
+  label { display: block; font-size: 12px; color: #9aa3b2; margin: 8px 0 3px; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #3a4152; background: #0f1115; color: #e8eaf0; font-size: 14px; }
+  textarea { min-height: 90px; resize: vertical; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { background: #e62117; color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; font-size: 14px; cursor: pointer; }
+  button.secondary { background: #2a2f3a; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.big { padding: 13px 24px; font-size: 16px; font-weight: 700; }
+  .hint { font-size: 12px; color: #9aa3b2; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { border-bottom: 1px solid #2a2f3a; padding: 7px 8px; text-align: left; vertical-align: top; }
+  th { color: #9aa3b2; font-weight: 600; }
+  .pass { color: #4ade80; font-weight: 700; }
+  .fail { color: #f87171; font-weight: 700; }
+  .warn { color: #facc15; font-weight: 700; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .badge.pass { background: #14532d; color: #4ade80; }
+  .badge.fail { background: #450a0a; color: #f87171; }
+  .badge.warn { background: #422006; color: #facc15; }
+  .badge.hot { background: #7c2d12; color: #fdba74; }
+  #log { background: #0b0d10; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; max-height: 220px; overflow-y: auto; white-space: pre-wrap; }
+  #quotaBar, #progBar, #expBar { height: 10px; background: #2a2f3a; border-radius: 5px; overflow: hidden; }
+  #quotaFill, #progFill, #expFill { height: 100%; background: #4ade80; width: 0%; }
+  .lang-pill { border: 1px solid #3a4152; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+  .lang-pill:has(input:checked) { border-color: #e62117; background: #2a1a1a; }
+  .rpm { color: #facc15; font-size: 11px; font-weight: 700; }
+  .stats { display:grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin: 10px 0; }
+  .stat { background:#0f1115; border:1px solid #2a2f3a; border-radius:8px; padding:12px; }
+  .stat span { display:block; font-size:12px; color:#9aa3b2; }
+  .stat b { font-size:20px; }
+  details summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+  .final-title { font-size: 20px; font-weight: 800; color: #facc15; background: #0f1115; border: 1px solid #facc15; border-radius: 8px; padding: 14px; margin: 10px 0; }
+  .outlier-row { cursor: pointer; }
+  .outlier-row:hover { background: #1e2230; }
+  .outlier-row.selected { background: #2a1f1f; outline: 1px solid #e62117; }
+  .thumb-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .thumb-grid img { width: 110px; height: 70px; object-fit: cover; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
+  .thumb-grid img.picked { border-color: #4ade80; }
+  .scene-card { border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px; margin-bottom: 10px; background: #10131a; }
+  .scene-card img.scene-img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 6px; margin-top: 6px; }
+  .timeline { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; }
+  .tl-block { flex: 0 0 auto; width: 150px; border: 1px solid #3a4152; border-radius: 8px; overflow: hidden; background: #0f1115; }
+  .tl-block img { width: 100%; height: 80px; object-fit: cover; display: block; }
+  .tl-block .tl-meta { padding: 6px; font-size: 11px; color: #9aa3b2; }
+  canvas#previewCanvas, canvas#exportCanvas { width: 100%; border-radius: 8px; background: #000; }
+  .ch-num { display: inline-block; min-width: 26px; text-align: center; font-weight: 800; background: #2a2f3a; border-radius: 6px; padding: 2px 6px; margin-right: 6px; }
+  .ch-num.main { background: #e62117; color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Channel Automate</h1>
+  <p style="margin:4px 0 0;color:#9aa3b2;font-size:13px">by Aasim</p>
+</header>
+<main>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <h2>📊 Dashboard</h2>
+  <div class="stats">
+    <div class="stat"><span>Final title</span><b id="dashTitle" style="font-size:14px">—</b></div>
+    <div class="stat"><span>Outliers found (≥ threshold)</span><b id="dashOutliers">0</b></div>
+    <div class="stat"><span>Quota used today</span><b id="dashQuota">0 / 10,000</b></div>
+    <div class="stat"><span>Projects saved</span><b id="dashSaved">0</b></div>
+  </div>
+  <div id="quotaBar"><div id="quotaFill"></div></div>
+  <p class="hint"><span id="quotaText">0 / 10,000 units used today</span> &nbsp;·&nbsp; <button id="resetQuota" class="secondary" style="padding:4px 10px">Reset counter</button></p>
+</section>
+
+<!-- API SETTINGS -->
+<section id="apiSettings">
+  <h2>⚙️ API Settings</h2>
+  <label>YouTube API key</label>
+  <div class="row">
+    <input id="apiKey" type="password" placeholder="YouTube Data API v3 key" style="flex:1">
+    <button id="saveKey" class="secondary">Save</button>
+    <button id="clearKey" class="secondary">Forget</button>
+  </div>
+  <label>Gemini API key</label>
+  <div class="row">
+    <input id="geminiKey" type="password" placeholder="Google AI Studio (Gemini) key" style="flex:1">
+    <button id="saveGeminiKey" class="secondary">Save</button>
+    <button id="clearGeminiKey" class="secondary">Forget</button>
+  </div>
+</section>
+
+<!-- MODULE 1 -->
+<section id="module1">
+  <h2>1️⃣ Channels + Outliers + Title Stealer</h2>
+
+  <label>Language</label>
+  <div class="row">
+    <label class="lang-pill" style="display:inline"><input type="radio" name="lang" value="en" style="width:auto"> English</label>
+    <label class="lang-pill" style="display:inline"><input type="radio" name="lang" value="de" checked style="width:auto"> German <span class="rpm">★ HIGH RPM</span></label>
+    <label class="lang-pill" style="display:inline"><input type="radio" name="lang" value="ja" style="width:auto"> Japanese <span class="rpm">★ HIGH RPM</span></label>
+  </div>
+
+  <h3>Channels — #1 is the MAIN channel, #2+ are competitors</h3>
+  <div class="row">
+    <input id="chInput" placeholder="Paste channel link or @handle — e.g. https://www.youtube.com/@Enews" style="flex:1">
+    <button id="addChBtn" class="secondary">＋ Add channel</button>
+  </div>
+  <div id="chList" style="margin-top:8px"><p class="hint">No channels yet.</p></div>
+
+  <div class="grid" style="margin-top:12px">
+    <div><label>Outlier threshold (× channel median)</label><input id="outThreshold" type="number" value="50" min="1"></div>
+    <div><label>Videos per channel to check</label><input id="outPerChannel" type="number" value="20" min="5" max="50"></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button id="findOutliersBtn" class="big">🔥 Find Outliers</button>
+    <button id="stopOutliersBtn" class="secondary big" disabled>■ Stop</button>
+  </div>
+  <p class="hint" id="outStatus">Not run yet.</p>
+  <div id="outResults"></div>
+
+  <h3>Rewrite selected outlier title (10% change only)</h3>
+  <div class="row">
+    <input id="selTitle" placeholder="Click an outlier title above, or paste a title here" style="flex:1">
+    <button id="rewriteBtn" class="secondary">✨ Rewrite with Gemini (10%)</button>
+  </div>
+  <div id="rewriteOut" style="margin-top:8px"></div>
+
+  <h3>Title Stealer</h3>
+  <div class="row">
+    <input id="stealNiche" placeholder="Other niche to steal formats from — e.g. celebrity news, sports news" style="flex:1">
+    <input id="stealKeyword" placeholder="Our celebrity / keyword — e.g. Helene Fischer" style="flex:1">
+    <button id="stealBtn" class="secondary">🔎 Steal formats</button>
+  </div>
+  <div id="stealResults" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:10px">
+    <input id="ownTitle" placeholder="Or paste your own title here" style="flex:1">
+    <button id="ownTitleBtn" class="secondary">✨ Rewrite my title (10%)</button>
+  </div>
+
+  <h3>Final title</h3>
+  <div class="final-title" id="finalTitle">— no title yet —</div>
+  <div class="row">
+    <input id="finalTitleEdit" placeholder="Edit final title" style="flex:1">
+    <button id="saveTitleBtn" class="secondary">💾 Save to project</button>
+  </div>
+</section>
+
+<!-- MODULE 2 -->
+<section id="module2">
+  <h2>2️⃣ Script → Voiceover <span class="hint">(optional)</span></h2>
+  <label>Script</label>
+  <textarea id="scriptBox" placeholder="Paste the script here — one scene per line works best for the timeline"></textarea>
+  <div class="grid">
+    <div>
+      <label>Voice</label>
+      <select id="voiceSel">
+        <option value="Charon" selected>Charon — Informative, calm male</option>
+        <option value="Kore">Kore — Firm</option>
+        <option value="Puck">Puck — Upbeat</option>
+        <option value="Fenrir">Fenrir — Excitable</option>
+        <option value="Aoede">Aoede — Breezy</option>
+        <option value="Callirrhoe">Callirrhoe — Easy-going</option>
+        <option value="Algieba">Algieba — Smooth</option>
+        <option value="Algenib">Algenib — Gravelly</option>
+        <option value="Despina">Despina — Smooth</option>
+        <option value="Enceladus">Enceladus — Breathy</option>
+        <option value="Erinome">Erinome — Clear</option>
+        <option value="Gacrux">Gacrux — Mature</option>
+        <option value="Iapetus">Iapetus — Clear</option>
+        <option value="Laomedeia">Laomedeia — Upbeat</option>
+        <option value="Leda">Leda — Youthful</option>
+        <option value="Zephyr">Zephyr — Bright</option>
+      </select>
+    </div>
+    <div>
+      <label>Style direction</label>
+      <input id="voiceStyle" value="Speak calmly and factually, like a news narrator: ">
+    </div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button id="genVoiceBtn" class="big">🎙️ Generate voice</button>
+    <button id="stopVoiceBtn" class="secondary big" disabled>■ Stop</button>
+    <label class="secondary" style="border-radius:6px;padding:9px 16px;cursor:pointer">⬆ Upload voice
+      <input id="voiceUpload" type="file" accept="audio/*" style="display:none">
+    </label>
+  </div>
+  <p class="hint" id="voiceStatus">No voiceover yet.</p>
+  <audio id="voicePlayer" controls style="width:100%;display:none"></audio>
+  <div class="row" style="margin-top:8px">
+    <button id="dlVoiceBtn" class="secondary" disabled>⬇ Download voiceover (WAV)</button>
+  </div>
+</section>
+
+<!-- MODULE 3 -->
+<section id="module3">
+  <h2>3️⃣ Timeline + Final video</h2>
+  <div class="row">
+    <button id="splitScenesBtn" class="secondary big">✂️ Split script into scenes</button>
+    <button id="autoPhotosBtn" class="secondary">🖼️ Find photos for all scenes</button>
+  </div>
+  <p class="hint">Photos only — Wikimedia Commons or your uploads. No YouTube clips: no download API exists, and re-uploading other channels' clips is reused content (strike risk).</p>
+  <p class="hint" id="photoCount">Photos collected: 0 (target 40–50 per project)</p>
+  <h3>Editing style — applies to all scenes</h3>
+  <div class="row">
+    <button class="secondary" onclick="applyStyleAll('zoomin')">Slow zoom in</button>
+    <button class="secondary" onclick="applyStyleAll('zoomout')">Zoom out</button>
+    <button class="secondary" onclick="applyStyleAll('static')">Static</button>
+    <button class="secondary" onclick="applyStyleAll('split')">Split-screen (2 photos)</button>
+    <button class="secondary" onclick="applyStyleAll('single')">Single photo</button>
+  </div>
+  <div id="sceneList" style="margin-top:10px"><p class="hint">No scenes yet — paste a script above and split it.</p></div>
+
+  <h3>Timeline</h3>
+  <div class="timeline" id="timeline"><p class="hint">Timeline appears here once scenes have images.</p></div>
+
+  <h3>Music <span class="hint">(optional — you can also add music later at upload time)</span></h3>
+  <div class="row">
+    <label class="secondary" style="border-radius:6px;padding:9px 16px;cursor:pointer">⬆ Upload music
+      <input id="musicUpload" type="file" accept="audio/*" style="display:none">
+    </label>
+    <button id="removeMusicBtn" class="secondary" disabled>✕ Remove music</button>
+    <span class="hint" id="musicName">No music yet.</span>
+  </div>
+  <div class="row">
+    <label style="margin:0">Music volume</label>
+    <input id="musicVol" type="range" min="0" max="100" value="15" style="width:200px;flex:0 0 200px">
+    <span class="hint" id="musicVolLabel">15%</span>
+  </div>
+  <audio id="musicPlayer" loop style="display:none"></audio>
+
+  <h3>Preview</h3>
+  <canvas id="previewCanvas" width="1280" height="720"></canvas>
+  <div class="row" style="margin-top:8px">
+    <button id="previewBtn" class="secondary big">▶ Play preview</button>
+    <button id="previewStopBtn" class="secondary" disabled>■ Stop</button>
+  </div>
+
+  <h3>Export final video</h3>
+  <p class="hint" id="exportInfo">720p · real-time render (a 60s video takes ~60s to export) · format depends on the browser (webm in Chrome, mp4 where supported).</p>
+  <div id="expBar"><div id="expFill"></div></div>
+  <p class="hint" id="expStatus">Not exported yet.</p>
+  <div class="row" style="margin-top:8px">
+    <button id="exportBtn" class="big">🎬 Export final video</button>
+    <button id="dlVideoBtn" class="secondary big" disabled>⬇ Download video</button>
+  </div>
+  <canvas id="exportCanvas" width="1280" height="720" style="display:none"></canvas>
+</section>
+
+<!-- MODULE 4 -->
+<section id="module4">
+  <h2>4️⃣ Project + History</h2>
+  <div class="row">
+    <input id="projectName" placeholder="Project name — e.g. Helene Fischer 2026-12-05" style="flex:1">
+    <button id="saveProjectBtn" class="secondary big">💾 Save project</button>
+    <button id="exportHistoryBtn" class="secondary">⬇ Download history (CSV)</button>
+    <button id="clearHistoryBtn" class="secondary">Clear history</button>
+  </div>
+  <p class="hint" id="saveNote"></p>
+  <div id="historyList" style="margin-top:10px"><p class="hint">No saved projects yet.</p></div>
+</section>
+
+<section>
+  <h2>Activity log</h2>
+  <div id="log">Ready.
+</div>
+</section>
+
+</main>
+<script>
+"use strict";
+/* =====================================================================
+   Channel Automate (by Aasim) — single-file web tool.
+   APIs used (user's own keys, saved in this browser's localStorage only):
+   - YouTube Data API v3 (outliers, title search) — 10,000 free units/day.
+   - Gemini API (gemini-flash-latest for text; gemini-2.5-flash-preview-tts
+     for voice) — free tier, rate limits apply (429 = wait and retry).
+   - Wikimedia Commons API (photos) — free, no key.
+   OUTLIER FORMULA (vidIQ-style, from the Hassan Ali course method):
+     outlierScore = videoViews / medianViews
+     where medianViews = median view count of the channel's recent videos
+     (the last N uploads fetched, default 20). A video at/above the
+     threshold (default 50x) is flagged an OUTLIER. First-7-days emphasis:
+     videos published in the last 7 days are marked "7d" — a new video
+     already far above the channel median is the strongest signal.
+   TITLE RULES (Hassan Ali copy-don't-invent + 10% rule):
+     copy the proven title format, change ONLY the angle/topic (~10%),
+     never change the keyword, never change the main format.
+     Celebrity titles: celebrity name + strong verb + event.
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const API_BASE = "https://www.googleapis.com/youtube/v3";
+const QUOTA_LIMIT = 10000;
+const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+const TTS_MODEL = "gemini-2.5-flash-preview-tts";
+const TEXT_MODEL = "gemini-flash-latest";
+const TTS_SAMPLE_RATE = 24000;
+const LANGS = {
+  en: { label: "English", relevance: "en", region: "US" },
+  de: { label: "German", relevance: "de", region: "DE" },
+  ja: { label: "Japanese", relevance: "ja", region: "JP" }
+};
+const VOICE_DEFAULT = "Charon";
+
+let quotaUsed = 0;
+let channels = []; // {input, id, name, url, subs, videos}
+let outliers = []; // {title, videoId, url, channelId, channelName, views, publishedAt, ageDays, score, is7d, median}
+let selectedOutlier = null;
+let finalTitle = "";
+let stopOutliers = false, stopVoice = false;
+let voiceBlob = null, voiceUrl = null, voiceDuration = 0;
+let musicBlob = null, musicUrl = null, musicName = "", musicVolume = 0.15;
+let scenes = []; // {text, kw, img, imgName, img2, img2Name, layout, src, dur, zoom, pan, transition}
+let projects = []; // {name, title, script, voice, scenes, channels, savedAt}
+let exportBlob = null, exportUrl = null, exportMime = "";
+let previewRAF = null, previewAudio = null;
+let projectDirty = false;
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function log(msg){ const el=$("log"); el.textContent += msg + "\n"; el.scrollTop = el.scrollHeight; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function fmt(n){ return (n==null||isNaN(n)) ? "—" : Math.round(n).toLocaleString(); }
+function getLang(){ const r = document.querySelector('input[name="lang"]:checked'); return (r && r.value) || "de"; }
+function langLabel(code){ return (LANGS[code]||LANGS.de).label; }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+function getKey(){ return ($("apiKey").value || "").trim(); }
+function getGeminiKey(){ return ($("geminiKey").value || "").trim(); }
+
+// ---- Quota (same model as the niche tool) ----
+function loadQuota(){
+  try { const q = JSON.parse(localStorage.getItem("cns_quota")||"null");
+    if (q && q.day === todayStr()) quotaUsed = q.used; else quotaUsed = 0;
+  } catch(e){ quotaUsed = 0; }
+  renderQuota();
+}
+function saveQuota(){ localStorage.setItem("cns_quota", JSON.stringify({day: todayStr(), used: quotaUsed})); }
+function renderQuota(){
+  $("quotaText").textContent = quotaUsed.toLocaleString() + " / " + QUOTA_LIMIT.toLocaleString() + " units used today";
+  $("quotaFill").style.width = Math.min(100, quotaUsed/QUOTA_LIMIT*100) + "%";
+  $("quotaFill").style.background = quotaUsed/QUOTA_LIMIT > 0.8 ? "#f87171" : "#4ade80";
+  $("dashQuota").textContent = quotaUsed.toLocaleString() + " / " + QUOTA_LIMIT.toLocaleString();
+}
+function charge(units){ quotaUsed += units; saveQuota(); renderQuota(); }
+
+// ---- API helpers ----
+async function yt(path, params){
+  const key = getKey();
+  if (!key) throw new Error("API key missing.");
+  const url = API_BASE + path + "?" + new URLSearchParams(Object.assign({key}, params)).toString();
+  const res = await fetch(url);
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) throw new Error("YouTube API error " + res.status + ": " + ((data.error && data.error.message) || res.statusText));
+  return data;
+}
+async function callGeminiText(prompt){
+  const key = getGeminiKey();
+  if (!key) throw new Error("Gemini key missing.");
+  const res = await fetch(GEMINI_BASE + "/" + TEXT_MODEL + ":generateContent?key=" + encodeURIComponent(key), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+  });
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) throw new Error("Gemini API error " + res.status + ": " + ((data.error && data.error.message) || res.statusText));
+  const parts = (((data.candidates||[])[0]||{}).content||{}).parts || [];
+  return parts.map(p=>p.text||"").join("\n").trim();
+}
+function cleanTitle(t){
+  return String(t||"").replace(/^["“”']+|["“”']+$/g, "").replace(/^\d+[.)]\s*/, "").trim();
+}
+
+// ================= MODULE 1 — Channels =================
+function parseChannelInput(raw){
+  const s = String(raw||"").trim();
+  if (!s) return null;
+  const mHandle = s.match(/youtube\.com\/@([^/?#]+)/i) || s.match(/^@([A-Za-z0-9._-]+)$/);
+  if (mHandle) return { kind: "handle", value: "@" + mHandle[1].replace(/^@/,"") };
+  const mCh = s.match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]{10,})/i);
+  if (mCh) return { kind: "id", value: mCh[1] };
+  const mUser = s.match(/youtube\.com\/(?:c|user)\/([^/?#]+)/i);
+  if (mUser) return { kind: "name", value: mUser[1] };
+  return { kind: "name", value: s };
+}
+async function resolveChannel(parsed){
+  if (parsed.kind === "id") {
+    const d = await yt("/channels", { part: "snippet,statistics,contentDetails", id: parsed.value });
+    charge(1);
+    if (!d.items || !d.items.length) throw new Error("Channel not found: " + parsed.value);
+    return channelFromApi(d.items[0]);
+  }
+  if (parsed.kind === "handle") {
+    const d = await yt("/channels", { part: "snippet,statistics,contentDetails", forHandle: parsed.value });
+    charge(1);
+    if (!d.items || !d.items.length) throw new Error("Channel not found: " + parsed.value);
+    return channelFromApi(d.items[0]);
+  }
+  // plain name / /c/ /user/ — search type=channel
+  const d = await yt("/search", { part: "snippet", q: parsed.value, type: "channel", maxResults: 5 });
+  charge(100);
+  const item = (d.items||[])[0];
+  if (!item) throw new Error("Channel not found: " + parsed.value);
+  const d2 = await yt("/channels", { part: "snippet,statistics,contentDetails", id: item.snippet.channelId });
+  charge(1);
+  return channelFromApi(d2.items[0]);
+}
+function channelFromApi(c){
+  return { id: c.id, name: c.snippet.title, url: "https://www.youtube.com/channel/" + c.id,
+    subs: +c.statistics.subscriberCount || 0, videos: +c.statistics.videoCount || 0,
+    uploads: (c.contentDetails && c.contentDetails.relatedPlaylists && c.contentDetails.relatedPlaylists.uploads) || ("UU" + c.id.slice(2)) };
+}
+function renderChannels(){
+  const el = $("chList");
+  if (!channels.length) { el.innerHTML = "<p class='hint'>No channels yet.</p>"; return; }
+  el.innerHTML = channels.map((c, i) =>
+    "<div class='row' style='border:1px solid #2a2f3a;border-radius:8px;padding:8px;margin-bottom:6px'>" +
+    "<span class='ch-num" + (i===0 ? " main" : "") + "'>" + (i+1) + "</span>" +
+    "<b>" + esc(c.name) + "</b> <span class='hint'>" + (i===0 ? "MAIN" : "competitor") + " · " + fmt(c.subs) + " subs · " + fmt(c.videos) + " videos</span>" +
+    "<a href='" + esc(c.url) + "' target='_blank' style='color:#7aa5ff;font-size:13px'>Open</a>" +
+    "<span style='margin-left:auto'></span>" +
+    (i>0 ? "<button class='secondary' style='padding:3px 9px' onclick='moveChannel(" + i + ",-1)'>↑</button>" : "") +
+    (i<channels.length-1 ? "<button class='secondary' style='padding:3px 9px' onclick='moveChannel(" + i + ",1)'>↓</button>" : "") +
+    "<button class='secondary' style='padding:3px 9px' onclick='removeChannel(" + i + ")'>✕</button>" +
+    "</div>"
+  ).join("");
+  markDirty();
+}
+window.removeChannel = function(i){ channels.splice(i,1); renderChannels(); log("Removed channel #" + (i+1) + "."); };
+window.moveChannel = function(i, d){ const j = i+d; if (j<0 || j>=channels.length) return; const t = channels[i]; channels[i]=channels[j]; channels[j]=t; renderChannels(); };
+
+$("addChBtn").onclick = async () => {
+  const raw = $("chInput").value.trim();
+  if (!raw) { alert("Paste a channel link or @handle first."); return; }
+  const parsed = parseChannelInput(raw);
+  if (!parsed) return;
+  const btn = $("addChBtn"); btn.disabled = true; btn.textContent = "⏳ Adding…";
+  try {
+    const c = await resolveChannel(parsed);
+    if (channels.some(x => x.id === c.id)) { alert("Channel already in the list: " + c.name); return; }
+    channels.push(c);
+    $("chInput").value = "";
+    renderChannels();
+    log("✅ Added channel #" + channels.length + ": " + c.name + " (" + fmt(c.subs) + " subs)" + (channels.length===1 ? " — MAIN" : " — competitor") + ".");
+  } catch(e){ alert("Could not add channel: " + e.message); log("❌ Add channel failed: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "＋ Add channel"; }
+};
+
+// ---- Outlier math (pure, testable) ----
+function medianOf(arr){
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a,b)=>a-b);
+  const mid = Math.floor(s.length/2);
+  return s.length % 2 ? s[mid] : (s[mid-1]+s[mid])/2;
+}
+function outlierScore(views, median){ return median > 0 ? views / median : 0; }
+function daysSince(iso){ return (Date.now() - new Date(iso).getTime()) / (1000*60*60*24); }
+
+async function fetchChannelVideos(ch, perChannel){
+  // uploads playlist, newest first
+  const pl = await yt("/playlistItems", { part: "snippet,contentDetails", playlistId: ch.uploads, maxResults: Math.min(50, perChannel) });
+  charge(1);
+  const items = (pl.items||[]).map(it => ({
+    videoId: it.contentDetails.videoId,
+    title: it.snippet.title,
+    publishedAt: it.snippet.publishedAt
+  }));
+  if (!items.length) return [];
+  const vids = items.map(i => i.videoId);
+  const vd = await yt("/videos", { part: "statistics", id: vids.join(",") });
+  charge(1);
+  const stats = {};
+  (vd.items||[]).forEach(v => { stats[v.id] = +v.statistics.viewCount || 0; });
+  return items.map(it => ({ ...it, views: stats[it.videoId] || 0 }));
+}
+
+$("findOutliersBtn").onclick = async () => {
+  if (!channels.length) { alert("Add at least one channel first."); return; }
+  if (!getKey()) { alert("Paste your YouTube API key in API Settings first."); return; }
+  const threshold = +$("outThreshold").value || 50;
+  const perChannel = Math.max(5, Math.min(50, +$("outPerChannel").value || 20));
+  stopOutliers = false;
+  $("findOutliersBtn").disabled = true; $("stopOutliersBtn").disabled = false;
+  outliers = []; selectedOutlier = null; renderOutliers();
+  log("🔥 Finding outliers — threshold " + threshold + "x, " + perChannel + " videos/channel, " + channels.length + " channel(s).");
+  try {
+    for (const ch of channels) {
+      if (stopOutliers) { log("⏹ Outlier scan stopped."); break; }
+      $("outStatus").textContent = "Checking " + ch.name + " …";
+      try {
+        const vids = await fetchChannelVideos(ch, perChannel);
+        if (!vids.length) { log("   " + ch.name + ": no recent videos found."); continue; }
+        const med = medianOf(vids.map(v => v.views));
+        let flagged = 0;
+        vids.forEach(v => {
+          const score = outlierScore(v.views, med);
+          const age = daysSince(v.publishedAt);
+          if (score >= threshold) {
+            flagged++;
+            outliers.push({ title: v.title, videoId: v.videoId, url: "https://www.youtube.com/watch?v=" + v.videoId,
+              channelId: ch.id, channelName: ch.name, views: v.views, publishedAt: v.publishedAt,
+              ageDays: age, score, is7d: age <= 7, median: med });
+          }
+        });
+        log("   " + ch.name + ": " + vids.length + " videos, median " + fmt(med) + " views, " + flagged + " outlier(s) ≥ " + threshold + "x.");
+      } catch(e){ log("❌ " + ch.name + ": " + e.message); }
+    }
+    outliers.sort((a,b)=> b.score - a.score);
+    $("outStatus").textContent = outliers.length + " outlier(s) ≥ " + threshold + "x found across " + channels.length + " channel(s). Click a title to select it.";
+    $("dashOutliers").textContent = outliers.length;
+    log("✅ Outlier scan done: " + outliers.length + " outlier(s). Quota used today: " + quotaUsed.toLocaleString() + " / 10,000.");
+  } finally {
+    $("findOutliersBtn").disabled = false; $("stopOutliersBtn").disabled = true;
+    renderOutliers(); markDirty();
+  }
+};
+$("stopOutliersBtn").onclick = () => { stopOutliers = true; };
+
+function renderOutliers(){
+  const el = $("outResults");
+  if (!outliers.length) { el.innerHTML = "<p class='hint'>No outliers yet — add channels and press Find Outliers.</p>"; return; }
+  const top = outliers.slice(0, 20);
+  el.innerHTML = "<table><tr><th>Score</th><th>Title</th><th>Channel</th><th>Views</th><th>Age</th><th>Median</th></tr>" +
+    top.map((o, i) =>
+      "<tr class='outlier-row" + (selectedOutlier===o ? " selected" : "") + "' onclick='selectOutlier(" + i + ")'>" +
+      "<td><b class='" + (o.score>=50 ? "pass" : "warn") + "'>" + o.score.toFixed(1) + "x</b>" + (o.is7d ? " <span class='badge hot'>7d</span>" : "") + "</td>" +
+      "<td><a href='" + esc(o.url) + "' target='_blank' style='color:#7aa5ff' onclick='event.stopPropagation()'>" + esc(o.title) + "</a></td>" +
+      "<td>" + esc(o.channelName) + "</td><td>" + fmt(o.views) + "</td>" +
+      "<td>" + o.ageDays.toFixed(1) + "d</td><td>" + fmt(o.median) + "</td></tr>"
+    ).join("") + "</table>" +
+    "<p class='hint'>Score = video views ÷ channel median views (median of the last " + ($("outPerChannel").value||20) + " uploads). “7d” = published in the last 7 days. Click a row to select its title.</p>";
+}
+window.selectOutlier = function(i){
+  selectedOutlier = outliers[i];
+  $("selTitle").value = selectedOutlier.title;
+  renderOutliers();
+  log("📌 Selected outlier: \"" + selectedOutlier.title + "\" (" + selectedOutlier.score.toFixed(1) + "x, " + selectedOutlier.channelName + ").");
+};
+
+// ---- Gemini title rewrite (10% rule) ----
+function buildRewritePrompt(title, langCode){
+  const lang = langLabel(langCode);
+  return "Rewrite this YouTube video title. Rules — follow them exactly:\n" +
+    "1. Do NOT change the keyword (the celebrity name / main topic words).\n" +
+    "2. Do NOT change the main format of the title.\n" +
+    "3. Change ONLY about 10% — one or two words, or the angle. Keep it a breaking-news celebrity title: celebrity name + a strong verb (REACTS / SLAMS / BREAKS SILENCE / DIES / SPOTTED) + the event.\n" +
+    "4. Write the title in " + lang + " only.\n" +
+    "Title: " + title + "\n" +
+    "Return ONLY the new title, no explanation, no quotes, no extra text.";
+}
+async function rewriteTitle(title){
+  const langCode = getLang();
+  const out = await callGeminiText(buildRewritePrompt(title, langCode));
+  return cleanTitle(out.split("\n").filter(Boolean)[0] || out);
+}
+$("rewriteBtn").onclick = async () => {
+  const t = $("selTitle").value.trim();
+  if (!t) { alert("Select an outlier title or paste one first."); return; }
+  if (!getGeminiKey()) { alert("Paste your Gemini API key in API Settings first."); return; }
+  const btn = $("rewriteBtn"); btn.disabled = true; btn.textContent = "⏳ Rewriting…";
+  try {
+    const nt = await rewriteTitle(t);
+    $("rewriteOut").innerHTML = "<p>Original: <b>" + esc(t) + "</b></p><p>New (10% change): <b class='pass'>" + esc(nt) + "</b></p>" +
+      "<div class='row'><button class='secondary' onclick='useTitle(this)' data-title='" + esc(nt).replace(/'/g,"&#39;") + "'>Use as final title</button></div>";
+    log("✨ Rewrote title (10%): \"" + nt + "\"");
+  } catch(e){ alert("Rewrite failed: " + e.message); log("❌ Rewrite failed: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "✨ Rewrite with Gemini (10%)"; }
+};
+window.useTitle = function(btn){
+  setFinalTitle(btn.getAttribute("data-title") || "");
+};
+
+// ---- Title Stealer ----
+$("stealBtn").onclick = async () => {
+  const niche = $("stealNiche").value.trim();
+  const kw = $("stealKeyword").value.trim();
+  if (!niche) { alert("Type the other niche to steal formats from."); return; }
+  if (!kw) { alert("Type our celebrity / keyword."); return; }
+  if (!getKey()) { alert("Paste your YouTube API key in API Settings first."); return; }
+  const btn = $("stealBtn"); btn.disabled = true; btn.textContent = "⏳ Searching…";
+  try {
+    const lang = LANGS[getLang()] || LANGS.de;
+    const monthAgo = new Date(Date.now() - 30*24*3600*1000).toISOString();
+    const s = await yt("/search", { part: "snippet", q: niche, type: "video", order: "viewCount",
+      publishedAfter: monthAgo, maxResults: 10, relevanceLanguage: lang.relevance, regionCode: lang.region });
+    charge(100);
+    const items = (s.items||[]).filter(it => it.id && it.id.videoId);
+    if (!items.length) { $("stealResults").innerHTML = "<p class='hint'>No viral titles found for that niche.</p>"; return; }
+    const ids = items.map(it => it.id.videoId).join(",");
+    const vd = await yt("/videos", { part: "statistics", id: ids });
+    charge(1);
+    const views = {}; (vd.items||[]).forEach(v => { views[v.id] = +v.statistics.viewCount || 0; });
+    const rows = items.map(it => ({ title: it.snippet.title, ch: it.snippet.channelTitle,
+      views: views[it.id.videoId] || 0, url: "https://www.youtube.com/watch?v=" + it.id.videoId }))
+      .sort((a,b)=>b.views-a.views).slice(0,5);
+    window._stealRows = rows;
+    $("stealResults").innerHTML = "<p class='hint'>Top viral formats in “" + esc(niche) + "” — click one to adapt it with “" + esc(kw) + "”:</p>" +
+      rows.map((r, i) => "<div class='row' style='border:1px solid #2a2f3a;border-radius:8px;padding:8px;margin-bottom:6px'>" +
+        "<b>" + fmt(r.views) + " views</b> <span>" + esc(r.title) + "</span> <span class='hint'>— " + esc(r.ch) + "</span>" +
+        "<button class='secondary' style='margin-left:auto' onclick='stealAdapt(" + i + ")'>Adapt this format</button></div>").join("");
+    log("🔎 Title Stealer: " + rows.length + " viral formats found in “" + niche + "”.");
+  } catch(e){ alert("Steal search failed: " + e.message); log("❌ Steal search failed: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "🔎 Steal formats"; }
+};
+window.stealAdapt = async function(i){
+  const row = (window._stealRows||[])[i];
+  const kw = $("stealKeyword").value.trim();
+  if (!row || !kw) return;
+  if (!getGeminiKey()) { alert("Paste your Gemini API key in API Settings first."); return; }
+  try {
+    const langCode = getLang();
+    const prompt = "Steal this viral YouTube title FORMAT and ANGLE from another niche, and adapt it to OUR celebrity keyword. Rules — follow them exactly:\n" +
+      "1. Keep the exact sentence format and angle of the original title.\n" +
+      "2. Put OUR keyword in it: " + kw + ". Do NOT change our keyword.\n" +
+      "3. Change ONLY about 10% overall — the format stays the same.\n" +
+      "4. Celebrity title structure: celebrity name + a strong verb (REACTS / SLAMS / BREAKS SILENCE / DIES / SPOTTED) + the event.\n" +
+      "5. Write the title in " + langLabel(langCode) + " only.\n" +
+      "Original title: " + row.title + "\n" +
+      "Return ONLY the new title, no explanation, no quotes, no extra text.";
+    const nt = cleanTitle((await callGeminiText(prompt)).split("\n").filter(Boolean)[0] || "");
+    $("stealResults").innerHTML += "<p>Adapted: <b class='pass'>" + esc(nt) + "</b></p>" +
+      "<div class='row'><button class='secondary' onclick='useTitle(this)' data-title='" + esc(nt).replace(/'/g,"&#39;") + "'>Use as final title</button></div>";
+    log("✨ Title Stealer adapted: \"" + nt + "\"");
+  } catch(e){ alert("Adapt failed: " + e.message); log("❌ Adapt failed: " + e.message); }
+};
+$("ownTitleBtn").onclick = async () => {
+  const t = $("ownTitle").value.trim();
+  if (!t) { alert("Paste your own title first."); return; }
+  if (!getGeminiKey()) { alert("Paste your Gemini API key in API Settings first."); return; }
+  const btn = $("ownTitleBtn"); btn.disabled = true; btn.textContent = "⏳ Rewriting…";
+  try {
+    const nt = await rewriteTitle(t);
+    $("stealResults").innerHTML += "<p>Your title → <b class='pass'>" + esc(nt) + "</b></p>" +
+      "<div class='row'><button class='secondary' onclick='useTitle(this)' data-title='" + esc(nt).replace(/'/g,"&#39;") + "'>Use as final title</button></div>";
+    log("✨ Own title rewritten (10%): \"" + nt + "\"");
+  } catch(e){ alert("Rewrite failed: " + e.message); log("❌ Rewrite failed: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "✨ Rewrite my title (10%)"; }
+};
+
+function setFinalTitle(t){
+  finalTitle = cleanTitle(t);
+  $("finalTitle").textContent = finalTitle || "— no title yet —";
+  $("finalTitleEdit").value = finalTitle;
+  $("dashTitle").textContent = finalTitle || "—";
+  markDirty();
+  log("📌 Final title: \"" + finalTitle + "\"");
+}
+$("saveTitleBtn").onclick = () => {
+  const t = $("finalTitleEdit").value.trim();
+  if (!t) { alert("Type a final title first."); return; }
+  setFinalTitle(t);
+  saveProject(true);
+};
+
+// ================= MODULE 2 — Script → Voiceover (Gemini TTS) =================
+// Gemini TTS returns RAW PCM (24kHz, 16-bit, mono, no header) as base64.
+// We chunk the script (~900 chars per call), call the API per chunk,
+// concatenate the PCM, and wrap it in a WAV header in-browser.
+function splitScriptChunks(text, maxLen){
+  maxLen = maxLen || 900;
+  const sentences = String(text).match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [];
+  const chunks = [];
+  let cur = "";
+  sentences.forEach(s => {
+    const t = s.trim();
+    if (!t) return;
+    if ((cur + " " + t).trim().length > maxLen && cur) { chunks.push(cur.trim()); cur = t; }
+    else cur = (cur + " " + t).trim();
+  });
+  if (cur.trim()) chunks.push(cur.trim());
+  return chunks.length ? chunks : (text.trim() ? [text.trim()] : []);
+}
+function base64ToBytes(b64){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function pcmToWav(pcmBytes, sampleRate){
+  // 44-byte WAV header + raw 16-bit mono PCM
+  const dataLen = pcmBytes.length;
+  const buf = new ArrayBuffer(44 + dataLen);
+  const v = new DataView(buf);
+  const wstr = (off, s) => { for (let i=0;i<s.length;i++) v.setUint8(off+i, s.charCodeAt(i)); };
+  wstr(0, "RIFF"); v.setUint32(4, 36 + dataLen, true); wstr(8, "WAVE");
+  wstr(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, 1, true); // mono
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2, true); // byte rate
+  v.setUint16(32, 2, true); // block align
+  v.setUint16(34, 16, true); // bits per sample
+  wstr(36, "data"); v.setUint32(40, dataLen, true);
+  new Uint8Array(buf, 44).set(pcmBytes);
+  return new Blob([buf], { type: "audio/wav" });
+}
+function wavDurationSec(pcmBytes, sampleRate){ return pcmBytes.length / 2 / sampleRate; }
+
+async function ttsChunk(text, voiceName, style){
+  const key = getGeminiKey();
+  const res = await fetch(GEMINI_BASE + "/" + TTS_MODEL + ":generateContent?key=" + encodeURIComponent(key), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: style + text }] }],
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
+      }
+    })
+  });
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) {
+    const msg = (data.error && data.error.message) || res.statusText;
+    const err = new Error("Gemini TTS error " + res.status + ": " + msg);
+    err.status = res.status;
+    throw err;
+  }
+  const parts = (((data.candidates||[])[0]||{}).content||{}).parts || [];
+  const audio = parts.find(p => p.inlineData && p.inlineData.data);
+  if (!audio) throw new Error("Gemini TTS returned no audio.");
+  return base64ToBytes(audio.inlineData.data);
+}
+
+$("genVoiceBtn").onclick = async () => {
+  const script = $("scriptBox").value.trim();
+  if (!script) { alert("Paste a script first."); return; }
+  if (!getGeminiKey()) { alert("Paste your Gemini API key in API Settings first."); return; }
+  const voice = $("voiceSel").value || VOICE_DEFAULT;
+  const style = $("voiceStyle").value || "";
+  const chunks = splitScriptChunks(script);
+  stopVoice = false;
+  $("genVoiceBtn").disabled = true; $("stopVoiceBtn").disabled = false;
+  $("voiceStatus").textContent = "Generating voice — 0/" + chunks.length + " chunks…";
+  log("🎙️ Generating voiceover (" + voice + ", " + chunks.length + " chunk(s), ~" + script.length + " chars)…");
+  try {
+    const all = [];
+    for (let i=0;i<chunks.length;i++) {
+      if (stopVoice) { log("⏹ Voice generation stopped."); return; }
+      let pcm = null, lastErr = null;
+      for (let attempt=1; attempt<=3; attempt++) {
+        try { pcm = await ttsChunk(chunks[i], voice, style); break; }
+        catch(e){
+          lastErr = e;
+          if (e.status === 429 && attempt < 3) { log("⚠️ Rate limit (429) — waiting 20s and retrying…"); await sleep(20000); }
+          else if (attempt < 3) { await sleep(3000); }
+        }
+      }
+      if (!pcm) throw lastErr || new Error("TTS failed.");
+      all.push(pcm);
+      $("voiceStatus").textContent = "Generating voice — " + (i+1) + "/" + chunks.length + " chunks…";
+      log("   chunk " + (i+1) + "/" + chunks.length + " done (" + pcm.length + " bytes PCM).");
+    }
+    const total = all.reduce((s,a)=>s+a.length,0);
+    const joined = new Uint8Array(total);
+    let off = 0; all.forEach(a => { joined.set(a, off); off += a.length; });
+    voiceBlob = pcmToWav(joined, TTS_SAMPLE_RATE);
+    voiceDuration = wavDurationSec(joined, TTS_SAMPLE_RATE);
+    if (voiceUrl) URL.revokeObjectURL(voiceUrl);
+    voiceUrl = URL.createObjectURL(voiceBlob);
+    const player = $("voicePlayer");
+    player.src = voiceUrl; player.style.display = "block";
+    $("dlVoiceBtn").disabled = false;
+    $("voiceStatus").textContent = "Voiceover ready — " + voiceDuration.toFixed(1) + "s, " + voice + ".";
+    log("✅ Voiceover ready: " + voiceDuration.toFixed(1) + "s (" + voice + ").");
+    markDirty();
+  } catch(e){ alert("Voice generation failed: " + e.message); log("❌ Voice generation failed: " + e.message); }
+  finally { $("genVoiceBtn").disabled = false; $("stopVoiceBtn").disabled = true; }
+};
+$("stopVoiceBtn").onclick = () => { stopVoice = true; };
+$("dlVoiceBtn").onclick = () => {
+  if (!voiceBlob) return;
+  const a = document.createElement("a");
+  a.href = voiceUrl; a.download = "voiceover-" + todayStr() + ".wav"; a.click();
+};
+$("voiceUpload").onchange = async (ev) => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  voiceBlob = f;
+  if (voiceUrl) URL.revokeObjectURL(voiceUrl);
+  voiceUrl = URL.createObjectURL(f);
+  const player = $("voicePlayer");
+  player.src = voiceUrl; player.style.display = "block";
+  $("dlVoiceBtn").disabled = false;
+  player.onloadedmetadata = () => {
+    voiceDuration = player.duration || 0;
+    $("voiceStatus").textContent = "Uploaded voice ready — " + voiceDuration.toFixed(1) + "s (" + esc(f.name) + ").";
+    log("⬆ Uploaded voice: " + f.name + " (" + voiceDuration.toFixed(1) + "s).");
+    markDirty();
+  };
+  log("⬆ Uploaded voice: " + f.name + ".");
+};
+// ---- Music (optional, uploaded file, mixed under the voiceover) ----
+$("musicUpload").onchange = (ev) => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  musicBlob = f; musicName = f.name;
+  if (musicUrl) URL.revokeObjectURL(musicUrl);
+  musicUrl = URL.createObjectURL(f);
+  const mp = $("musicPlayer");
+  mp.src = musicUrl; mp.volume = musicVolume;
+  $("musicName").textContent = "🎵 " + f.name;
+  $("removeMusicBtn").disabled = false;
+  log("🎵 Music uploaded: " + f.name + " (volume " + Math.round(musicVolume*100) + "%).");
+  markDirty();
+};
+$("removeMusicBtn").onclick = () => {
+  musicBlob = null; musicName = "";
+  if (musicUrl) { URL.revokeObjectURL(musicUrl); musicUrl = null; }
+  const mp = $("musicPlayer");
+  mp.removeAttribute("src"); if (mp.load) mp.load();
+  $("musicName").textContent = "No music yet.";
+  $("removeMusicBtn").disabled = true;
+  log("🎵 Music removed.");
+  markDirty();
+};
+$("musicVol").oninput = (ev) => {
+  musicVolume = (+ev.target.value || 0) / 100;
+  $("musicVolLabel").textContent = Math.round(musicVolume*100) + "%";
+  const mp = $("musicPlayer"); if (mp) mp.volume = musicVolume;
+};
+
+// ================= MODULE 3 — Scenes / Timeline / Export =================
+const STOPWORDS = new Set(("the a an and or of to in on for with bei und der die das ein eine von zu im den des ist war sind wurde wird nach vor aus bei mit sich als auch nur noch schon sehr mehr oder aber wenn dann so wie was wer wo wann warum denn doch nur mal schon bereits wieder gegen über unter durch ohne zwischen von vom zum zur beim seit bis nach bei".split(" ")));
+function sceneKeywords(text){
+  const words = String(text).replace(/[^A-Za-zÀ-ÿ0-9 ]/g, " ").split(/\s+/)
+    .filter(w => w.length > 2 && !STOPWORDS.has(w.toLowerCase()));
+  const seen = [];
+  words.forEach(w => { const l = w.toLowerCase(); if (!seen.includes(l)) seen.push(l); });
+  return seen.slice(0, 4).join(" ");
+}
+function splitScriptScenes(script){
+  return String(script).split(/\n+/).map(s=>s.trim()).filter(Boolean)
+    .map(text => ({ text, kw: sceneKeywords(text), img: "", imgName: "", img2: "", img2Name: "", layout: "single", src: "wikimedia", dur: 4, zoom: "in", pan: "center", transition: "fade" }));
+}
+function defaultSceneDur(){
+  if (voiceDuration > 0 && scenes.length) return Math.max(2, +(voiceDuration / scenes.length).toFixed(1));
+  return 4;
+}
+// Photo counter: Wikimedia picks + uploads combined (both image slots).
+function countPhotos(list){
+  return (list||[]).reduce((s, sc) => s + (sc.img ? 1 : 0) + (sc.img2 ? 1 : 0), 0);
+}
+function updatePhotoCount(){
+  const n = countPhotos(scenes);
+  const el = $("photoCount");
+  if (el) el.textContent = "Photos collected: " + n + " (target 40–50 per project)";
+}
+// Editing-style presets (pure mapping, testable).
+function presetSettings(preset){
+  if (preset === "zoomin") return { zoom: "in", transition: "fade", layout: null };
+  if (preset === "zoomout") return { zoom: "out", transition: "fade", layout: null };
+  if (preset === "static") return { zoom: "none", transition: "cut", layout: null };
+  if (preset === "split") return { zoom: null, transition: null, layout: "split" };
+  if (preset === "single") return { zoom: null, transition: null, layout: "single" };
+  return null;
+}
+window.applyStyleAll = function(preset){
+  const s = presetSettings(preset);
+  if (!s) return;
+  if (!scenes.length) { alert("Split the script into scenes first."); return; }
+  scenes.forEach(sc => {
+    if (s.zoom) sc.zoom = s.zoom;
+    if (s.transition) sc.transition = s.transition;
+    if (s.layout) sc.layout = s.layout;
+  });
+  renderScenes();
+  log("🎬 Style applied to all " + scenes.length + " scene(s): " + preset + ".");
+  markDirty();
+};
+
+$("splitScenesBtn").onclick = () => {
+  const script = $("scriptBox").value.trim();
+  if (!script) { alert("Paste a script first."); return; }
+  scenes = splitScriptScenes(script);
+  const d = defaultSceneDur();
+  scenes.forEach(s => { s.dur = d; });
+  renderScenes();
+  log("✂️ Split script into " + scenes.length + " scene(s), " + d + "s each" + (voiceDuration>0 ? " (from " + voiceDuration.toFixed(1) + "s voiceover)" : "") + ".");
+  markDirty();
+};
+
+async function wikimediaSearch(kw, limit){
+  const url = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*" +
+    "&generator=search&gsrsearch=" + encodeURIComponent(kw) + "&gsrnamespace=6&gsrlimit=" + (limit||8) +
+    "&prop=imageinfo&iiprop=url&iiurlwidth=1280";
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Wikimedia error " + res.status);
+  const data = await res.json();
+  const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+  return pages.filter(p => p.imageinfo && p.imageinfo[0] && p.imageinfo[0].thumburl)
+    .map(p => ({ thumb: p.imageinfo[0].thumburl, url: p.imageinfo[0].url, title: p.title.replace(/^File:/,"") }));
+}
+function googleImagesUrl(kw){
+  return "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(kw);
+}
+function wikipediaApiUrl(kw, lang){
+  const l = (lang === "de" || lang === "ja" || lang === "en") ? lang : "en";
+  return "https://" + l + ".wikipedia.org/w/api.php?action=query&format=json&origin=*" +
+    "&generator=search&gsrsearch=" + encodeURIComponent(kw) + "&gsrnamespace=0&gsrlimit=5" +
+    "&prop=pageimages&piprop=thumbnail&pithumbsize=1280";
+}
+async function wikipediaSearch(kw, limit){
+  const url = wikipediaApiUrl(kw, getLang());
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Wikipedia error " + res.status);
+  const data = await res.json();
+  const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+  return pages.filter(p => p.thumbnail && p.thumbnail.source)
+    .map(p => ({ thumb: p.thumbnail.source, url: "https://" + getLang() + ".wikipedia.org/wiki/" + encodeURIComponent(p.title.replace(/ /g, "_")), title: p.title }))
+    .slice(0, limit || 8);
+}
+window.googleImagesSearch = function(idx){
+  const sc = scenes[idx];
+  if (!sc) return;
+  const kw = (sc.kw || "").trim() || (sc.text || "").slice(0, 40);
+  window.open(googleImagesUrl(kw), "_blank");
+  log("🔎 Scene " + (idx+1) + ": Google Images opened for “" + kw + "” — download the photo and upload it into the scene (copyright risk: Google photos are mostly copyrighted).");
+};
+async function findPhotosForScene(idx, slot){
+  slot = slot || 1;
+  const sc = scenes[idx];
+  if (!sc) return;
+  const src = sc.src || "wikimedia";
+  if (src === "google") { googleImagesSearch(idx); return; }
+  if (src === "upload") { alert("Use the Upload image button for this scene."); return; }
+  const kw = (sc.kw || "").trim();
+  if (!kw) { alert("Type photo keywords for this scene first."); return; }
+  const box = $("thumbs-" + idx + (slot === 2 ? "-2" : ""));
+  if (box) box.innerHTML = "<p class='hint'>Searching " + (src === "wikipedia" ? "Wikipedia" : "Wikimedia Commons") + " for “" + esc(kw) + "”…</p>";
+  try {
+    const pics = src === "wikipedia" ? await wikipediaSearch(kw, 8) : await wikimediaSearch(kw, 8);
+    if (!pics.length) { if (box) box.innerHTML = "<p class='hint'>No photos found — try different keywords.</p>"; return; }
+    if (box) box.innerHTML = pics.map((p, i) =>
+      "<img src='" + esc(p.thumb) + "' alt='" + esc(p.title) + "' title='" + esc(p.title) + "' onclick='pickPhoto(" + idx + "," + i + "," + slot + ")'>"
+    ).join("");
+    window._pics = window._pics || {};
+    window._pics[idx + "-" + slot] = pics;
+    log("🖼️ Scene " + (idx+1) + (slot === 2 ? " (2nd photo)" : "") + ": " + pics.length + " photo(s) for “" + kw + "” (" + src + ").");
+  } catch(e){ if (box) box.innerHTML = "<p class='hint'>Photo search failed: " + esc(e.message) + "</p>"; }
+}
+window.pickPhoto = function(idx, i, slot){
+  slot = slot || 1;
+  const pics = (window._pics||{})[(idx + "-" + slot)] || (window._pics||{})[idx] || [];
+  const p = pics[i];
+  if (!p || !scenes[idx]) return;
+  if (slot === 2) { scenes[idx].img2 = p.thumb; scenes[idx].img2Name = p.title; }
+  else { scenes[idx].img = p.thumb; scenes[idx].imgName = p.title; }
+  renderScenes(); renderTimeline();
+  log("🖼️ Scene " + (idx+1) + (slot === 2 ? " 2nd photo" : " photo") + ": " + p.title);
+  markDirty();
+};
+window.sceneImgUpload = function(idx, input, slot){
+  slot = slot || 1;
+  const f = input.files && input.files[0];
+  if (!f || !scenes[idx]) return;
+  const r = new FileReader();
+  r.onload = () => {
+    if (slot === 2) { scenes[idx].img2 = r.result; scenes[idx].img2Name = f.name; }
+    else { scenes[idx].img = r.result; scenes[idx].imgName = f.name; }
+    renderScenes(); renderTimeline();
+    log("⬆ Scene " + (idx+1) + (slot === 2 ? " uploaded 2nd image: " : " uploaded image: ") + f.name);
+    markDirty();
+  };
+  r.readAsDataURL(f);
+};
+
+function renderScenes(){
+  const el = $("sceneList");
+  if (!scenes.length) { el.innerHTML = "<p class='hint'>No scenes yet — paste a script above and split it.</p>"; return; }
+  el.innerHTML = scenes.map((sc, i) =>
+    "<div class='scene-card'>" +
+    "<div class='row'><b>Scene " + (i+1) + "</b><span class='hint'>" + sc.dur + "s · " + esc(sc.zoom) + " · " + esc(sc.pan) + " · " + esc(sc.transition) + " · " + ((sc.layout === "split") ? "split-screen" : "single") + " · " + (sc.src || "wikimedia") + "</span>" +
+    "<span style='margin-left:auto'></span>" +
+    "<button class='secondary' style='padding:3px 9px' onclick='moveScene(" + i + ",-1)'>↑</button>" +
+    "<button class='secondary' style='padding:3px 9px' onclick='moveScene(" + i + ",1)'>↓</button>" +
+    "<button class='secondary' style='padding:3px 9px' onclick='removeScene(" + i + ")'>✕</button></div>" +
+    "<textarea rows='2' oninput='editSceneText(" + i + ",this.value)'>" + esc(sc.text) + "</textarea>" +
+    "<div class='grid'>" +
+    "<div><label>Photo keywords</label><input value='" + esc(sc.kw) + "' oninput='editSceneKw(" + i + ",this.value)'></div>" +
+    "<div><label>Duration (s)</label><input type='number' min='1' step='0.5' value='" + sc.dur + "' oninput='editSceneDur(" + i + ",this.value)'></div>" +
+    "<div><label>Zoom</label><select onchange='editSceneOpt(" + i + ",\"zoom\",this.value)'><option" + (sc.zoom==="none"?" selected":"") + ">none</option><option" + (sc.zoom==="in"?" selected":"") + ">in</option><option" + (sc.zoom==="out"?" selected":"") + ">out</option></select></div>" +
+    "<div><label>Crop / pan</label><select onchange='editSceneOpt(" + i + ",\"pan\",this.value)'><option" + (sc.pan==="center"?" selected":"") + ">center</option><option" + (sc.pan==="left"?" selected":"") + ">left</option><option" + (sc.pan==="right"?" selected":"") + ">right</option><option" + (sc.pan==="top"?" selected":"") + ">top</option><option" + (sc.pan==="bottom"?" selected":"") + ">bottom</option></select></div>" +
+    "<div><label>Transition</label><select onchange='editSceneOpt(" + i + ",\"transition\",this.value)'><option" + (sc.transition==="cut"?" selected":"") + ">cut</option><option" + (sc.transition==="fade"?" selected":"") + ">fade</option><option" + (sc.transition==="zoom"?" selected":"") + ">zoom</option></select></div>" +
+    "<div><label>Layout</label><select onchange='editSceneOpt(" + i + ",\"layout\",this.value)'><option value='single'" + ((sc.layout||"single")==="single"?" selected":"") + ">Single photo</option><option value='split'" + (sc.layout==="split"?" selected":"") + ">Split-screen (2 photos)</option></select></div>" +
+    "<div><label>Photo source</label><select onchange='editSceneOpt(" + i + ",\"src\",this.value)'><option value='wikimedia'" + ((sc.src||"wikimedia")==="wikimedia"?" selected":"") + ">Wikimedia Commons</option><option value='wikipedia'" + (sc.src==="wikipedia"?" selected":"") + ">Wikipedia</option><option value='google'" + (sc.src==="google"?" selected":"") + ">Google Images</option><option value='upload'" + (sc.src==="upload"?" selected":"") + ">Upload</option></select></div>" +
+    "</div>" +
+    "<div class='row' style='margin-top:8px'>" +
+    "<button class='secondary' onclick='findPhotosForScene(" + i + ")'>🔎 Find photos</button>" +
+    "<button class='secondary' onclick='googleImagesSearch(" + i + ")'>🔎 Google Images</button>" +
+    "<label class='secondary' style='border-radius:6px;padding:9px 16px;cursor:pointer'>⬆ Upload image<input type='file' accept='image/*' style='display:none' onchange='sceneImgUpload(" + i + ",this)'></label>" +
+    (sc.imgName ? "<span class='hint'>📷 " + esc(sc.imgName) + "</span>" : "<span class='hint'>No image yet.</span>") +
+    "</div>" +
+    "<p class='hint'>⚠️ Google Images: copyright risk — Google photos are mostly copyrighted; Wikimedia is the safe source. Download the photo and upload it into the scene.</p>" +
+    ((sc.layout === "split") ? "<div class='row' style='margin-top:8px'>" +
+    "<button class='secondary' onclick='findPhotosForScene(" + i + ",2)'>🔎 Find 2nd photo</button>" +
+    "<label class='secondary' style='border-radius:6px;padding:9px 16px;cursor:pointer'>⬆ Upload 2nd image<input type='file' accept='image/*' style='display:none' onchange='sceneImgUpload(" + i + ",this,2)'></label>" +
+    (sc.img2Name ? "<span class='hint'>📷 " + esc(sc.img2Name) + "</span>" : "<span class='hint'>No 2nd image yet.</span>") +
+    "</div><div class='thumb-grid' id='thumbs-" + i + "-2'></div>" +
+    (sc.img2 ? "<img class='scene-img' src='" + esc(sc.img2) + "'>" : "") : "") +
+    "<div class='thumb-grid' id='thumbs-" + i + "'></div>" +
+    (sc.img ? "<img class='scene-img' src='" + esc(sc.img) + "'>" : "") +
+    "</div>"
+  ).join("");
+  renderTimeline();
+  updatePhotoCount();
+}
+window.moveScene = function(i, d){ const j=i+d; if (j<0||j>=scenes.length) return; const t=scenes[i]; scenes[i]=scenes[j]; scenes[j]=t; renderScenes(); markDirty(); };
+window.removeScene = function(i){ scenes.splice(i,1); renderScenes(); markDirty(); };
+window.editSceneText = function(i, v){ scenes[i].text = v; scenes[i].kw = sceneKeywords(v); markDirty(); };
+window.editSceneKw = function(i, v){ scenes[i].kw = v; markDirty(); };
+window.editSceneDur = function(i, v){ scenes[i].dur = Math.max(1, +v || 4); renderTimeline(); markDirty(); };
+window.editSceneOpt = function(i, k, v){ scenes[i][k] = v; renderScenes(); markDirty(); };
+
+$("autoPhotosBtn").onclick = async () => {
+  if (!scenes.length) { alert("Split the script into scenes first."); return; }
+  for (let i=0;i<scenes.length;i++) {
+    const sc = scenes[i];
+    if (sc.img) continue;
+    if (sc.src === "google" || sc.src === "upload") { log("   scene " + (i+1) + ": source is " + sc.src + " — skipped (manual)."); continue; }
+    try {
+      const pics = sc.src === "wikipedia" ? await wikipediaSearch(sc.kw || sc.text.slice(0,40), 4) : await wikimediaSearch(sc.kw || sc.text.slice(0,40), 4);
+      if (pics.length) { sc.img = pics[0].thumb; sc.imgName = pics[0].title; }
+    } catch(e){ log("   photo search failed for scene " + (i+1) + ": " + e.message); }
+    await sleep(400);
+  }
+  renderScenes();
+  log("🖼️ Auto photo search done for all scenes without images.");
+  markDirty();
+};
+
+function renderTimeline(){
+  const el = $("timeline");
+  const withImg = scenes.filter(s => s.img);
+  if (!withImg.length) { el.innerHTML = "<p class='hint'>Timeline appears here once scenes have images.</p>"; return; }
+  el.innerHTML = scenes.map((sc, i) =>
+    "<div class='tl-block'>" + (sc.img ? "<img src='" + esc(sc.img) + "'>" : "<div style='height:80px;background:#222;display:flex;align-items:center;justify-content:center;font-size:11px;color:#888'>no image</div>") +
+    "<div class='tl-meta'>#" + (i+1) + " · " + sc.dur + "s · " + esc(sc.transition) + "<br>" + esc((sc.text||"").slice(0,40)) + "…</div></div>"
+  ).join("");
+}
+
+// ---- Renderer (shared by preview + export): Ken Burns zoom/pan, transitions ----
+const sceneImages = {}; // idx -> HTMLImageElement (loaded)
+const sceneImages2 = {}; // idx -> HTMLImageElement for the split-screen 2nd photo
+function loadSceneImage(idx, slot){
+  slot = slot || 1;
+  return new Promise((resolve) => {
+    const sc = scenes[idx];
+    if (!sc) return resolve(null);
+    const src = slot === 2 ? sc.img2 : sc.img;
+    const cache = slot === 2 ? sceneImages2 : sceneImages;
+    if (!src) return resolve(null);
+    if (cache[idx] && cache[idx].src === src) return resolve(cache[idx]);
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => { cache[idx] = im; resolve(im); };
+    im.onerror = () => resolve(null);
+    im.src = src;
+  });
+}
+function totalDuration(){ return scenes.reduce((s, sc)=> s + (+sc.dur||0), 0); }
+function sceneAt(t){
+  let acc = 0;
+  for (let i=0;i<scenes.length;i++) {
+    const d = +scenes[i].dur || 0;
+    if (t < acc + d) return { idx: i, local: t - acc, dur: d, start: acc };
+    acc += d;
+  }
+  return { idx: scenes.length-1, local: scenes.length ? (+scenes[scenes.length-1].dur||0) : 0, dur: 0, start: acc };
+}
+// Draw one image into a rectangle (x,y,w,h) with zoom + pan. p = 0..1 progress.
+function drawHalf(ctx, x, y, w, h, img, sc, p){
+  if (!img) { ctx.fillStyle = "#111"; ctx.fillRect(x, y, w, h); return; }
+  let scale = 1;
+  if (sc.zoom === "in") scale = 1 + 0.15 * p;
+  else if (sc.zoom === "out") scale = 1.15 - 0.15 * p;
+  else if (sc.transition === "zoom" && p < 0.15) scale = 1 + 0.25 * (1 - p/0.15);
+  const base = Math.max(w / img.width, h / img.height) * scale;
+  const dw = img.width * base, dh = img.height * base;
+  let dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
+  const panAmt = 0.06 * p * w;
+  if (sc.pan === "left") dx += panAmt; else if (sc.pan === "right") dx -= panAmt;
+  else if (sc.pan === "top") dy += panAmt * 0.6; else if (sc.pan === "bottom") dy -= panAmt * 0.6;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.drawImage(img, dx, dy, dw, dh); ctx.restore();
+}
+// Draw one scene: single photo, or split-screen (two photos side by side).
+function drawScene(ctx, W, H, idx, sc, p){
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  const img = sceneImages[idx] || null;
+  const img2 = sceneImages2[idx] || null;
+  if (!img && !img2) {
+    ctx.fillStyle = "#9aa3b2"; ctx.font = "28px system-ui"; ctx.textAlign = "center";
+    ctx.fillText((sc.text||"").slice(0, 60), W/2, H/2);
+    return;
+  }
+  if (sc.layout === "split") {
+    drawHalf(ctx, 0, 0, W/2, H, img, sc, p);
+    drawHalf(ctx, W/2, 0, W/2, H, img2, sc, p);
+    ctx.fillStyle = "#000"; ctx.fillRect(W/2 - 2, 0, 4, H);
+    return;
+  }
+  drawHalf(ctx, 0, 0, W, H, img, sc, p);
+}
+async function preloadSceneImages(){
+  for (let i=0;i<scenes.length;i++) { await loadSceneImage(i); await loadSceneImage(i, 2); }
+}
+function drawFrame(ctx, W, H, t){
+  const cur = sceneAt(t);
+  const sc = scenes[cur.idx];
+  if (!sc) return;
+  const p = cur.dur ? Math.min(1, cur.local / cur.dur) : 0;
+  drawScene(ctx, W, H, cur.idx, sc, p);
+  // fade transition into the next scene (last 0.5s)
+  if (sc.transition === "fade" && cur.idx < scenes.length - 1 && cur.dur - cur.local < 0.5) {
+    const next = scenes[cur.idx+1];
+    const alpha = 1 - (cur.dur - cur.local) / 0.5;
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    drawScene(ctx, W, H, cur.idx+1, next, 0);
+    ctx.restore();
+  }
+}
+
+$("previewBtn").onclick = async () => {
+  if (!scenes.length) { alert("Split the script into scenes first."); return; }
+  stopPreview();
+  await preloadSceneImages();
+  const canvas = $("previewCanvas");
+  const ctx = canvas.getContext("2d");
+  const total = totalDuration();
+  const start = performance.now();
+  const player = $("voicePlayer");
+  if (voiceUrl) { try { player.currentTime = 0; await player.play(); } catch(e){} }
+  const mplayer = $("musicPlayer");
+  if (musicUrl) { try { mplayer.volume = musicVolume; mplayer.currentTime = 0; await mplayer.play(); } catch(e){} }
+  $("previewBtn").disabled = true; $("previewStopBtn").disabled = false;
+  log("▶ Preview playing (" + total.toFixed(1) + "s).");
+  const tick = (now) => {
+    const t = (now - start) / 1000;
+    if (t >= total) { stopPreview(); return; }
+    drawFrame(ctx, canvas.width, canvas.height, t);
+    previewRAF = requestAnimationFrame(tick);
+  };
+  previewRAF = requestAnimationFrame(tick);
+};
+function stopPreview(){
+  if (previewRAF) cancelAnimationFrame(previewRAF);
+  previewRAF = null;
+  const player = $("voicePlayer");
+  if (player && !player.paused) player.pause();
+  const mplayer = $("musicPlayer");
+  if (mplayer && !mplayer.paused) mplayer.pause();
+  $("previewBtn").disabled = false; $("previewStopBtn").disabled = true;
+}
+$("previewStopBtn").onclick = () => { stopPreview(); log("⏹ Preview stopped."); };
+
+// ---- Export (MediaRecorder on canvas stream + voiceover audio) ----
+$("exportBtn").onclick = async () => {
+  if (!scenes.length) { alert("Split the script into scenes first."); return; }
+  if (!scenes.some(s => s.img)) { alert("Add at least one image to a scene first."); return; }
+  const btn = $("exportBtn"); btn.disabled = true;
+  $("expStatus").textContent = "Loading images…";
+  try {
+    await preloadSceneImages();
+    const canvas = $("exportCanvas");
+    const ctx = canvas.getContext("2d");
+    const total = totalDuration();
+    const stream = canvas.captureStream(30);
+    // voiceover + music (music mixed UNDER the voiceover) into the recording
+    let audioCtx = null, audioDest = null;
+    if (voiceBlob || musicBlob) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioDest = audioCtx.createMediaStreamDestination();
+      if (voiceBlob) {
+        const ab = await voiceBlob.arrayBuffer();
+        const audioBuf = await audioCtx.decodeAudioData(ab);
+        const src = audioCtx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(audioDest);
+        src.start();
+      }
+      if (musicBlob) {
+        const mab = await musicBlob.arrayBuffer();
+        const mbuf = await audioCtx.decodeAudioData(mab);
+        const msrc = audioCtx.createBufferSource();
+        msrc.buffer = mbuf; msrc.loop = true;
+        const mgain = audioCtx.createGain();
+        mgain.gain.value = musicVolume;
+        msrc.connect(mgain); mgain.connect(audioDest);
+        msrc.start();
+      }
+      audioDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+    }
+    const mimes = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    exportMime = mimes.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+    const rec = new MediaRecorder(stream, exportMime ? { mimeType: exportMime, videoBitsPerSecond: 5000000 } : undefined);
+    const chunks = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    const done = new Promise((resolve) => { rec.onstop = resolve; });
+    rec.start(500);
+    const start = performance.now();
+    log("🎬 Exporting (" + total.toFixed(1) + "s, " + (exportMime || "default") + ") — real-time, please keep this tab open…");
+    await new Promise((resolve) => {
+      const tick = (now) => {
+        const t = (now - start) / 1000;
+        const pct = Math.min(100, Math.round(t / total * 100));
+        $("expFill").style.width = pct + "%";
+        $("expStatus").textContent = "Exporting… " + pct + "% (" + t.toFixed(0) + "s / " + total.toFixed(0) + "s)";
+        if (t >= total) { resolve(); return; }
+        drawFrame(ctx, canvas.width, canvas.height, t);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    rec.stop();
+    await done;
+    if (audioCtx) audioCtx.close();
+    exportBlob = new Blob(chunks, { type: exportMime || "video/webm" });
+    if (exportUrl) URL.revokeObjectURL(exportUrl);
+    exportUrl = URL.createObjectURL(exportBlob);
+    $("expFill").style.width = "100%";
+    $("expStatus").textContent = "Export done — " + (exportBlob.size/1048576).toFixed(1) + " MB, " + (exportMime || "video/webm") + ".";
+    $("dlVideoBtn").disabled = false;
+    log("✅ Export done: " + (exportBlob.size/1048576).toFixed(1) + " MB (" + (exportMime || "video/webm") + ").");
+  } catch(e){ alert("Export failed: " + e.message); log("❌ Export failed: " + e.message); }
+  finally { btn.disabled = false; }
+};
+$("dlVideoBtn").onclick = () => {
+  if (!exportBlob) return;
+  const ext = (exportMime && exportMime.includes("mp4")) ? "mp4" : "webm";
+  const a = document.createElement("a");
+  a.href = exportUrl; a.download = "channel-automate-" + todayStr() + "." + ext; a.click();
+};
+
+// ================= MODULE 4 — Project save / History / Resume =================
+function markDirty(){ projectDirty = true; }
+function collectProject(name){
+  return {
+    name: name || ($("projectName").value.trim() || ("Project " + new Date().toLocaleString())),
+    title: finalTitle, script: $("scriptBox").value,
+    voice: $("voiceSel").value, voiceStyle: $("voiceStyle").value,
+    voiceDuration, hasVoice: !!voiceBlob, hasMusic: !!musicBlob, musicVolume,
+    scenes: scenes.map(s => ({ ...s })), channels: channels.map(c => ({ ...c })),
+    outliers: outliers.slice(0, 10), savedAt: new Date().toISOString()
+  };
+}
+function saveProject(manual){
+  const p = collectProject();
+  try { localStorage.setItem("cns_project", JSON.stringify(p)); } catch(e){}
+  const i = projects.findIndex(x => x.name === p.name);
+  if (i >= 0) projects[i] = p; else projects.unshift(p);
+  try { localStorage.setItem("cns_projects", JSON.stringify(projects)); } catch(e){}
+  projectDirty = false;
+  $("saveNote").textContent = "💾 Saved at " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) + " — " + p.name;
+  renderHistory();
+  if (manual) log("💾 Project saved: " + p.name);
+}
+$("saveProjectBtn").onclick = () => { saveProject(true); };
+function renderHistory(){
+  const el = $("historyList");
+  $("dashSaved").textContent = projects.length;
+  if (!projects.length) { el.innerHTML = "<p class='hint'>No saved projects yet.</p>"; return; }
+  el.innerHTML = projects.map((p, i) =>
+    "<div class='row' style='border:1px solid #2a2f3a;border-radius:8px;padding:8px;margin-bottom:6px'>" +
+    "<b>" + esc(p.name) + "</b> <span class='hint'>" + esc(p.title||"") + " · " + new Date(p.savedAt).toLocaleString() + " · " + (p.scenes?p.scenes.length:0) + " scenes</span>" +
+    "<span style='margin-left:auto'></span>" +
+    "<button class='secondary' style='padding:3px 9px' onclick='loadProject(" + i + ")'>Load</button>" +
+    "<button class='secondary' style='padding:3px 9px' onclick='deleteProject(" + i + ")'>✕</button>" +
+    "</div>"
+  ).join("");
+}
+window.loadProject = function(i){
+  const p = projects[i];
+  if (!p) return;
+  $("projectName").value = p.name;
+  $("scriptBox").value = p.script || "";
+  $("voiceSel").value = p.voice || VOICE_DEFAULT;
+  $("voiceStyle").value = p.voiceStyle || "";
+  setFinalTitle(p.title || "");
+  channels = (p.channels||[]).map(c => ({ ...c }));
+  scenes = (p.scenes||[]).map(s => ({ ...s }));
+  outliers = p.outliers || [];
+  renderChannels(); renderScenes(); renderOutliers();
+  $("dashOutliers").textContent = outliers.length;
+  log("📂 Loaded project: " + p.name + " (voiceover and music files are NOT stored — regenerate or re-upload them).");
+  alert("Project loaded. Note: the voiceover and music audio files themselves are not stored in the project — regenerate or upload them again.");
+};
+window.deleteProject = function(i){
+  if (!confirm("Delete this project?")) return;
+  projects.splice(i,1);
+  try { localStorage.setItem("cns_projects", JSON.stringify(projects)); } catch(e){}
+  renderHistory();
+};
+$("exportHistoryBtn").onclick = () => {
+  if (!projects.length) { alert("No saved projects yet."); return; }
+  const q = s => '"' + String(s==null?"":s).replace(/"/g,'""') + '"';
+  const lines = [["saved_date_time","project","final_title","script_chars","voice","voice_seconds","scenes","main_channel","competitors"].join(",")];
+  projects.forEach(p => {
+    const main = (p.channels||[])[0];
+    const comps = (p.channels||[]).slice(1).map(c => c.name).join("; ");
+    lines.push([q(new Date(p.savedAt).toLocaleString()), q(p.name), q(p.title), (p.script||"").length, q(p.voice), p.voiceDuration||"", (p.scenes||[]).length, q(main?main.name:""), q(comps)].join(","));
+  });
+  const blob = new Blob(["\ufeff" + lines.join("\n")], {type:"text/csv"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "channel-automate-history-" + todayStr() + ".csv"; a.click();
+  log("Exported history CSV (" + projects.length + " project(s)).");
+};
+$("clearHistoryBtn").onclick = () => { if (confirm("Clear all saved projects?")) { projects = []; localStorage.removeItem("cns_projects"); renderHistory(); } };
+
+// ---- Init / Resume ----
+$("saveKey").onclick = () => { localStorage.setItem("cns_api_key", getKey()); log("YouTube key saved."); alert("Key saved in this browser."); };
+$("clearKey").onclick = () => { localStorage.removeItem("cns_api_key"); $("apiKey").value=""; log("YouTube key forgotten."); };
+$("saveGeminiKey").onclick = () => { localStorage.setItem("cns_gemini_key", getGeminiKey()); log("Gemini key saved."); alert("Gemini key saved in this browser."); };
+$("clearGeminiKey").onclick = () => { localStorage.removeItem("cns_gemini_key"); $("geminiKey").value=""; log("Gemini key forgotten."); };
+$("resetQuota").onclick = () => { quotaUsed = 0; saveQuota(); renderQuota(); };
+$("scriptBox").addEventListener("input", markDirty);
+window.addEventListener("beforeunload", () => { if (projectDirty) saveProject(false); });
+
+(function init(){
+  $("apiKey").value = localStorage.getItem("cns_api_key") || "";
+  $("geminiKey").value = localStorage.getItem("cns_gemini_key") || "";
+  loadQuota();
+  try { projects = JSON.parse(localStorage.getItem("cns_projects")||"[]"); } catch(e){ projects = []; }
+  renderHistory();
+  // Resume: restore the last project automatically.
+  try {
+    const p = JSON.parse(localStorage.getItem("cns_project")||"null");
+    if (p && (p.title || p.script || (p.channels||[]).length)) {
+      $("projectName").value = p.name || "";
+      $("scriptBox").value = p.script || "";
+      $("voiceSel").value = p.voice || VOICE_DEFAULT;
+      $("voiceStyle").value = p.voiceStyle || "";
+      if (p.title) setFinalTitle(p.title);
+      channels = (p.channels||[]).map(c => ({ ...c }));
+      scenes = (p.scenes||[]).map(s => ({ ...s }));
+      outliers = p.outliers || [];
+      renderChannels(); renderScenes(); renderOutliers();
+      $("dashOutliers").textContent = outliers.length;
+      log("↩️ Resumed last project: " + (p.name||"") + " (voiceover and music files are not stored — regenerate or re-upload them).");
+    }
+  } catch(e){}
+  renderDashboard0();
+  function renderDashboard0(){ $("dashTitle").textContent = finalTitle || "—"; $("dashSaved").textContent = projects.length; }
+  log("Ready.");
+})();
+</script>
+</body>
+</html>
