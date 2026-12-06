@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Channel Automate</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #0f1115; color: #e8eaf0; }
+  header { background: #171a21; padding: 18px 22px; border-bottom: 1px solid #2a2f3a; }
+  header h1 { margin: 0; font-size: 20px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px; }
+  section { background: #171a21; border: 1px solid #2a2f3a; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  h2 { margin: 0 0 10px; font-size: 16px; }
+  h3 { margin: 14px 0 6px; font-size: 14px; color: #c8d0de; }
+  label { display: block; font-size: 12px; color: #9aa3b2; margin: 8px 0 3px; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #3a4152; background: #0f1115; color: #e8eaf0; font-size: 14px; }
+  textarea { min-height: 90px; resize: vertical; }
+  #scriptBox { min-height: 180px; }
+  #selTitle { min-height: 70px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { background: #e62117; color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; font-size: 14px; cursor: pointer; }
+  button.secondary { background: #2a2f3a; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.big { padding: 13px 24px; font-size: 16px; font-weight: 700; }
+  .hint { font-size: 12px; color: #9aa3b2; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { border-bottom: 1px solid #2a2f3a; padding: 7px 8px; text-align: left; vertical-align: top; }
+  th { color: #9aa3b2; font-weight: 600; }
+  .pass { color: #4ade80; font-weight: 700; }
+  .fail { color: #f87171; font-weight: 700; }
+  .warn { color: #facc15; font-weight: 700; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .badge.pass { background: #14532d; color: #4ade80; }
+  .badge.fail { background: #450a0a; color: #f87171; }
+  .badge.warn { background: #422006; color: #facc15; }
+  .badge.hot { background: #7c2d12; color: #fdba74; }
+  #log { background: #0b0d10; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; max-height: 220px; overflow-y: auto; white-space: pre-wrap; }
+  #quotaBar, #progBar, #expBar { height: 10px; background: #2a2f3a; border-radius: 5px; overflow: hidden; }
+  #quotaFill, #progFill, #expFill { height: 100%; background: #4ade80; width: 0%; }
+  .stats { display:grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin: 10px 0; }
+  .stat { background:#0f1115; border:1px solid #2a2f3a; border-radius:8px; padding:12px; }
+  .stat span { display:block; font-size:12px; color:#9aa3b2; }
+  .stat b { font-size:20px; }
+  details summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+  .final-title { font-size: 20px; font-weight: 800; color: #facc15; background: #0f1115; border: 1px solid #facc15; border-radius: 8px; padding: 14px; margin: 10px 0; }
+  .outlier-row { cursor: pointer; }
+  .outlier-row:hover { background: #1e2230; }
+  .outlier-row.selected { background: #2a1f1f; outline: 1px solid #e62117; }
+  .thumb-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .thumb-grid img { width: 110px; height: 70px; object-fit: cover; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
+  .thumb-grid img.picked { border-color: #4ade80; }
+  .scene-card { border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px; margin-bottom: 10px; background: #10131a; }
+  .scene-card img.scene-img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 6px; margin-top: 6px; }
+  .timeline { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; }
+  .tl-block { flex: 0 0 auto; width: 150px; border: 1px solid #3a4152; border-radius: 8px; overflow: hidden; background: #0f1115; }
+  .tl-block img { width: 100%; height: 80px; object-fit: cover; display: block; }
+  .tl-block .tl-meta { padding: 6px; font-size: 11px; color: #9aa3b2; }
+  canvas#previewCanvas, canvas#exportCanvas { width: 100%; border-radius: 8px; background: #000; }
+  .ch-num { display: inline-block; min-width: 26px; text-align: center; font-weight: 800; background: #2a2f3a; border-radius: 6px; padding: 2px 6px; margin-right: 6px; }
+  .ch-num.main { background: #e62117; color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Channel Automate</h1>
+  <p style="margin:4px 0 0;color:#9aa3b2;font-size:13px">by Aasim</p>
+</header>
+<main>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <h2>📊 Dashboard</h2>
+  <div class="stats">
+    <div class="stat"><span>Final title</span><b id="dashTitle" style="font-size:14px">—</b></div>
+    <div class="stat"><span>Outliers found (≥ threshold)</span><b id="dashOutliers">0</b></div>
+    <div class="stat"><span>Quota used today</span><b id="dashQuota">0 / 10,000</b></div>
+    <div class="stat"><span>Projects saved</span><b id="dashSaved">0</b></div>
+  </div>
+  <div id="quotaBar"><div id="quotaFill"></div></div>
+  <p class="hint"><span id="quotaText">0 / 10,000 units used today</span> &nbsp;·&nbsp; <button id="resetQuota" class="secondary" style="padding:4px 10px">Reset counter</button></p>
+</section>
+
+<!-- API SETTINGS -->
+<section id="apiSettings">
+  <h2>⚙️ API Settings</h2>
+  <label>YouTube API key</label>
+  <div class="row">
+    <input id="apiKey" type="password" placeholder="YouTube Data API v3 key" style="flex:1">
+    <button id="showKey" class="secondary" title="Show/hide key">👁 Show</button>
+    <button id="copyKey" class="secondary" title="Copy key">📋 Copy</button>
+    <button id="saveKey" class="secondary">Save</button>
+    <button id="clearKey" class="secondary">Forget</button>
+    <button id="testKey" class="secondary" title="Check whether the YouTube key works">🔑 Test YouTube key</button>
+  </div>
+  <p class="hint">Keys are saved in this browser only — use the same browser each time.</p>
+  <label>Gemini API key</label>
+  <div class="row">
+    <input id="geminiKey" type="password" placeholder="Google AI Studio (Gemini) key" style="flex:1">
+    <button id="showGeminiKey" class="secondary" title="Show/hide key">👁 Show</button>
+    <button id="copyGeminiKey" class="secondary" title="Copy key">📋 Copy</button>
+    <button id="saveGeminiKey" class="secondary">Save</button>
+    <button id="clearGeminiKey" class="secondary">Forget</button>
+    <button id="testGeminiKey" class="secondary" title="Check whether the Gemini key works (free tier)">🔑 Test Gemini key</button>
+  </div>
+  <label>Google Search API key</label>
+  <div class="row">
+    <input id="googleKey" type="password" placeholder="Google Cloud — Custom Search API key" style="flex:1">
+    <button id="showGoogleKey" class="secondary" title="Show/hide key">👁 Show</button>
+    <button id="copyGoogleKey" class="secondary" title="Copy key">📋 Copy</button>
+    <button id="saveGoogleKey" class="secondary">Save</button>
+    <button id="clearGoogleKey" class="secondary">Forget</button>
+  </div>
+  <label>Search Engine ID (cx)</label>
+  <div class="row">
+    <input id="googleCx" type="password" placeholder="Programmable Search Engine ID (cx)" style="flex:1">
+    <button id="showGoogleCx" class="secondary" title="Show/hide key">👁 Show</button>
+    <button id="copyGoogleCx" class="secondary" title="Copy key">📋 Copy</button>
+    <button id="saveGoogleCx" class="secondary">Save</button>
+    <button id="clearGoogleCx" class="secondary">Forget</button>
+  </div>
+  <p class="hint">Google Images (auto) needs both fields above: a Google Search API key (Google Cloud Console — enable Custom Search API) and a Search Engine ID (cx) from Programmable Search Engine (programmablesearchengine.google.com). Keys are saved in this browser only — use the same browser each time.</p>
+</section>
+
+<!-- MODULE 1 -->
+<section id="module1">
+  <h2>1️⃣ Channels + Outliers + Title Stealer</h2>
+
+  <p class="hint">Language is auto-detected from the channel and video titles (German by default for this channel).</p>
+
+  <h3>Channels — #1 is the MAIN channel, #2+ are competitors</h3>
+  <div class="row">
+    <input id="chInput" placeholder="Paste channel link or @handle — e.g. https://www.youtube.com/@Enews" style="flex:1">
+    <button id="addChBtn" class="secondary">＋ Add channel</button>
+  </div>
+  <div id="chList" style="margin-top:8px"><p class="hint">No channels yet.</p></div>
+
+  <div style="margin-top:12px"><label>Find mode</label>
+    <select id="findMode">
+      <option value="outliers" selected>Outliers (last 7 days)</option>
+      <option value="best">Best videos (last N videos)</option>
+    </select>
+    <div class="hint">Outliers: pichle 7 din ki videos mein 50x score wali. Best videos: har channel ki last N videos mein sab se zyada views wali — koi 7-day limit nahi, koi 50x nahi.</div>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <div><label>Outlier score (×)</label><input id="outThreshold" type="number" value="50" min="1"><div class="hint">50x = video ne channel ke average se 50 guna zyada views liye</div></div>
+    <div><label>Videos to check per channel</label><input id="outPerChannel" type="number" value="20" min="5" max="50"><div class="hint">har channel ki kitni recent videos check karein</div></div>
+    <div><label>Last videos to check (Best videos mode)</label><input id="bestPerChannel" type="number" value="10" min="1" max="50"><div class="hint">Best videos mode: har channel ki last kitni videos mein best dhoondein (default 10)</div></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button id="findOutliersBtn" class="big">🔥 Find Outliers</button>
+    <button id="stopOutliersBtn" class="secondary big" disabled>■ Stop</button>
+  </div>
+  <p class="hint" id="outStatus">Not run yet.</p>
+  <div id="outResults"></div>
+
+  <h3>Rewrite selected title (10% change only)</h3>
+  <div class="row" style="align-items:flex-start">
+    <textarea id="selTitle" rows="3" placeholder="Scan ke baad top title yahan khud aa jayega — ya title paste karein" style="flex:1"></textarea>
+    <button id="copyTitleBtn" class="secondary">📋 Copy</button>
+    <button id="rewriteBtn" class="secondary">✨ Rewrite with Gemini (10%)</button>
+  </div>
+  <div id="selWatch" style="margin-top:6px"></div>
+  <div id="rewriteOut" style="margin-top:8px"></div>
+
+  <h3>Title Stealer</h3>
+  <label>Niche name (e.g. news, sports, cooking)</label>
+  <div class="hint">kis niche ke viral titles se format churana hai — yahan niche ka naam likhein</div>
+  <div class="row">
+    <input id="stealNiche" placeholder="e.g. news, sports, cooking" style="flex:1">
+    <input id="stealKeyword" placeholder="Our celebrity / keyword — e.g. Helene Fischer" style="flex:1">
+    <button id="stealBtn" class="secondary">🔎 Steal formats</button>
+  </div>
+  <div id="stealResults" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:10px">
+    <input id="ownTitle" placeholder="Or paste your own title here" style="flex:1">
+    <button id="ownTitleBtn" class="secondary">✨ Rewrite my title (10%)</button>
+  </div>
+
+  <h3>Final title</h3>
+  <div class="final-title" id="finalTitle">— no title yet —</div>
+  <div class="row">
+    <input id="finalTitleEdit" placeholder="Edit final title" style="flex:1">
+    <button id="saveTitleBtn" class="secondary">💾 Save to project</button>
+  </div>
+</section>
+
+<!-- MODULE 2 -->
+<section id="module2">
+  <h2>2️⃣ Script → Voiceover <span class="hint">(optional)</span></h2>
+  <label>Script</label>
+  <textarea id="scriptBox" placeholder="Paste the script here — one scene per line works best for the timeline"></textarea>
+  <div class="grid">
+    <div>
+      <label>Voice</label>
+      <select id="voiceSel">
+        <option value="Charon" selected>Charon — Informative, calm male</option>
+        <option value="Kore">Kore — Firm</option>
+        <option value="Puck">Puck — Upbeat</option>
+        <option value="Fenrir">Fenrir — Excitable</option>
+        <option value="Aoede">Aoede — Breezy</option>
+        <option value="Callirrhoe">Callirrhoe — Easy-going</option>
+        <option value="Algieba">Algieba — Smooth</option>
+        <option value="Algenib">Algenib — Gravelly</option>
+        <option value="Despina">Despina — Smooth</option>
+        <option value="Enceladus">Enceladus — Breathy</option>
+        <option value="Erinome">Erinome — Clear</option>
+        <option value="Gacrux">Gacrux — Mature</option>
+        <option value="Iapetus">Iapetus — Clear</option>
+        <option value="Laomedeia">Laomedeia — Upbeat</option>
+        <option value="Leda">Leda — Youthful</option>
+        <option value="Zephyr">Zephyr — Bright</option>
+      </select>
+    </div>
+    <div>
+      <label>Voice tone</label>
+      <select id="voiceTone">
+        <option value="calm" selected>Calm documentary</option>
+        <option value="friendly">Friendly</option>
+        <option value="excited">Excited</option>
+        <option value="serious">Serious news anchor</option>
+      </select>
+    </div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button id="genVoiceBtn" class="big">🎙️ Generate voice</button>
+    <button id="stopVoiceBtn" class="secondary big" disabled>■ Stop</button>
+    <label class="secondary" style="border-radius:6px;padding:9px 16px;cursor:pointer">⬆ Upload voice
+      <input id="voiceUpload" type="file" accept="audio/*" style="display:none">
+    </label>
+  </div>
+  <p class="hint" id="voiceStatus">No voiceover yet.</p>
+  <audio id="voicePlayer" controls style="width:100%;display:none"></audio>
+  <div class="row" style="margin-top:8px">
+    <button id="dlVoiceBtn" class="secondary" disabled>⬇ Download voiceover (WAV)</button>
+  </div>
+</section>
+
+<!-- MODULE 3 -->
+<section id="module3">
+  <h2>3️⃣ Timeline + Final video</h2>
+  <div class="row">
+    <button id="splitScenesBtn" class="secondary big">✂️ Split script into scenes</button>
+    <button id="autoPhotosBtn" class="secondary">🖼️ Find photos for all scenes</button>
+  </div>
+  <p class="hint">Photos: Google Images (auto), Wikimedia Commons, Wikipedia, or your uploads. No YouTube clips: no download API exists, and re-uploading other channels' clips is reused content (strike risk).</p>
+  <p class="hint" id="photoCount">Photos collected: 0 (target 40–50 per project)</p>
+  <p class="hint" id="cseHint" style="display:none;color:#fbbf24"></p>
+  <div class="row" style="margin-top:8px">
+    <label style="margin:0">Default photo source</label>
+    <select id="defaultPhotoSrc" style="width:auto;flex:0 0 220px">
+      <option value="wikimedia" selected>Wikimedia Commons</option>
+      <option value="wikipedia">Wikipedia</option>
+      <option value="google-auto">Google Images (auto)</option>
+      <option value="google">Google Images (manual)</option>
+      <option value="upload">Upload</option>
+    </select>
+    <span class="hint">New scenes use this source.</span>
+  </div>
+  <h3>Editing style — applies to all scenes</h3>
+  <div class="row">
+    <button class="secondary" onclick="applyStyleAll('zoomin')">Slow zoom in</button>
+    <button class="secondary" onclick="applyStyleAll('zoomout')">Zoom out</button>
+    <button class="secondary" onclick="applyStyleAll('static')">Static</button>
+    <button class="secondary" onclick="applyStyleAll('split')">Split-screen (2 photos)</button>
+    <button class="secondary" onclick="applyStyleAll('single')">Single photo</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <span><b>Editing:</b></span>
+    <label><input type="radio" name="editMode" id="editModeAuto" checked> Automatic — preset applies to every scene when its photo arrives</label>
+    <label><input type="radio" name="editMode" id="editModeManual"> Manual — you adjust each scene yourself</label>
+  </div>
+  <p class="hint">Automatic (default): the selected preset — Slow zoom in — is applied to each scene as its photo arrives. Manual: nothing is applied automatically; use each scene's own Zoom / Crop / Transition controls.</p>
+  <div style="margin-top:10px;border:1px solid #2a2f3a;border-radius:8px;padding:10px">
+    <div class="row">
+      <button id="toggleScenesBtn" class="secondary">▸ Show scenes</button>
+      <b id="scenesSummary">Scenes (0) — Photos 0/0</b>
+      <span class="hint" id="photoProgress"></span>
+    </div>
+    <div id="sceneList" style="display:none;margin-top:10px"><p class="hint">No scenes yet — paste a script above and split it.</p></div>
+  </div>
+
+  <h3>Timeline</h3>
+  <div class="timeline" id="timeline"><p class="hint">Timeline appears here once scenes have images.</p></div>
+
+  <h3>Music <span class="hint">(optional — you can also add music later at upload time)</span></h3>
+  <div class="row">
+    <label class="secondary" style="border-radius:6px;padding:9px 16px;cursor:pointer">⬆ Upload music
+      <input id="musicUpload" type="file" accept="audio/*" style="display:none">
+    </label>
+    <button id="removeMusicBtn" class="secondary" disabled>✕ Remove music</button>
+    <span class="hint" id="musicName">No music yet.</span>
+  </div>
+  <div class="row">
+    <label style="margin:0">Music volume</label>
+    <input id="musicVol" type="range" min="0" max="100" value="15" style="width:200px;flex:0 0 200px">
+    <span class="hint" id="musicVolLabel">15%</span>
+  </div>
+  <audio id="musicPlayer" loop style="display:none"></audio>
+
+  <h3>Preview</h3>
+  <canvas id="previewCanvas" width="1280" height="720"></canvas>
+  <div class="row" style="margin-top:8px">
+    <button id="previewBtn" class="secondary big">▶ Play preview</button>
+    <button id="previewStopBtn" class="secondary" disabled>■ Stop</button>
+  </div>
+
+  <h3>Export final video</h3>
+  <p class="hint" id="exportInfo">720p · real-time render (a 60s video takes ~60s to export) · format depends on the browser (webm in Chrome, mp4 where supported).</p>
+  <div id="expBar"><div id="expFill"></div></div>
+  <p class="hint" id="expStatus">Not exported yet.</p>
+  <div class="row" style="margin-top:8px">
+    <button id="exportBtn" class="big">🎬 Export final video</button>
+    <button id="finalizeBtn" class="big">✅ Finalize video</button>
+    <button id="dlVideoBtn" class="secondary big" disabled>⬇ Download video</button>
+  </div>
+  <p class="hint">Export renders the video — then press Download video. Finalize renders and downloads it in one click. Works with or without a voiceover.</p>
+  <canvas id="exportCanvas" width="1280" height="720" style="display:none"></canvas>
+</section>
+
+<!-- MODULE 4 -->
+<section id="module4">
+  <h2>4️⃣ Project + History</h2>
+  <div class="row">
+    <input id="projectName" placeholder="Project name — e.g. Helene Fischer 2026-12-05" style="flex:1">
+    <button id="saveProjectBtn" class="secondary big">💾 Save project</button>
+    <button id="newProjectBtn" class="secondary big">🆕 New project</button>
+    <button id="exportHistoryBtn" class="secondary">⬇ Download history (CSV)</button>
+    <button id="clearHistoryBtn" class="secondary">Clear history</button>
+  </div>
+  <p class="hint" id="saveNote"></p>
+  <div id="historyList" style="margin-top:10px"><p class="hint">No saved projects yet.</p></div>
+</section>
+
+<section>
+  <h2>Activity log</h2>
+  <div id="log">Ready.
+</div>
+</section>
+
+</main>
+<script>
+"use strict";
+/* =====================================================================
+   Channel Automate (by Aasim) — single-file web tool.
+   APIs used (user's own keys, saved in this browser's localStorage only):
+   - YouTube Data API v3 (outliers, title search) — 10,000 free units/day.
+   - Gemini API (gemini-flash-latest for text; gemini-2.5-flash-preview-tts
+     for voice) — free tier, rate limits apply (429 = wait and retry).
+   - Wikimedia Commons API (photos) — free, no key.
+   OUTLIER FORMULA (vidIQ-style, from the Hassan Ali course method):
+     outlierScore = videoViews / medianViews
+     where medianViews = median view count of the channel's recent videos
+     (the last N uploads fetched, default 20). ONLY videos published in
+     the last 7 days are outlier candidates; a video at/above the
+     threshold (default 50x) is flagged an OUTLIER. A new video already
+     far above the channel median is the strongest signal.
+   LANGUAGE: no selector — the tool auto-detects the language from the
+   channel and video titles (German by default for this channel) and
+   uses it for the Gemini title rewrite.
+   TITLE RULES (Hassan Ali copy-don't-invent + 10% rule):
+     copy the proven title format, change ONLY the angle/topic (~10%),
+     never change the keyword, never change the main format.
+     Celebrity titles: celebrity name + strong verb + event.
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const API_BASE = "https://www.googleapis.com/youtube/v3";
+const QUOTA_LIMIT = 10000;
+const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+const TTS_MODEL = "gemini-2.5-flash-preview-tts";
+const TEXT_MODEL = "gemini-flash-latest";
+const TTS_SAMPLE_RATE = 24000;
+const LANGS = {
+  en: { label: "English", relevance: "en", region: "US" },
+  de: { label: "German", relevance: "de", region: "DE" },
+  ja: { label: "Japanese", relevance: "ja", region: "JP" }
+};
+const VOICE_DEFAULT = "Charon";
+// Voice tones (picker, not free text): each maps to a fixed style
+// direction sent to Gemini TTS with the script.
+const TONES = {
+  calm: "Speak calmly and factually, like a documentary narrator: ",
+  friendly: "Speak warmly and friendly, like a friendly news host: ",
+  excited: "Speak with energy and excitement, like an excited news host: ",
+  serious: "Speak seriously and authoritatively, like a serious news anchor: "
+};
+function voiceStyleText(){ return TONES[$("voiceTone").value] || TONES.calm; }
+
+let quotaUsed = 0;
+let channels = []; // {input, id, name, url, subs, videos}
+let outliers = []; // {title, videoId, url, channelId, channelName, views, publishedAt, ageDays, score, is7d, median}
+let selectedOutlier = null;
+let finalTitle = "";
+let stopOutliers = false, stopVoice = false;
+let voiceBlob = null, voiceUrl = null, voiceDuration = 0;
+let musicBlob = null, musicUrl = null, musicName = "", musicVolume = 0.15;
+let scenes = []; // {text, kw, img, imgName, img2, img2Name, layout, src, dur, zoom, pan, transition}
+let projects = []; // {name, title, script, voice, scenes, channels, savedAt}
+let exportBlob = null, exportUrl = null, exportMime = "";
+let previewRAF = null, previewAudio = null;
+let projectDirty = false;
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function log(msg){ const el=$("log"); el.textContent += msg + "\n"; el.scrollTop = el.scrollHeight; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function fmt(n){ return (n==null||isNaN(n)) ? "—" : Math.round(n).toLocaleString(); }
+function langLabel(code){ return (LANGS[code]||LANGS.de).label; }
+// Language auto-detection (no selector): detect from the outlier titles,
+// channel names, the final title and the script. Japanese script wins
+// outright; otherwise German-specific characters/words vs English words
+// are counted; German wins ties and is the default for this (German)
+// celebrity channel when nothing can be detected.
+function detectLang(text){
+  const t = String(text||"");
+  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(t)) return "ja";
+  let de = 0, en = 0;
+  if (/[äöüÄÖÜß]/.test(t)) de += 3;
+  const deWords = t.match(/\b(und|die|der|das|ein|eine|ist|sind|mit|von|für|nicht|auch|nach|bei|wird|wurde|hat|haben|sein|ich|sie|wir|im|am|zum|zur|den|dem|des|sich|aus|auf|über|mehr|schon|noch|sehr|war|waren|kann|muss|soll|will|geht|sagt|spricht|tot|gestorben|starb|enthüllt|schock|schweigen|reagiert|skandal|liebe|hochzeit|baby|krank|jahr|jahre|ehe|frau|mann|kind|kinder|sohn|tochter|mutter|vater|freund|freundin|promi|promis|deutsche|deutschland|neue|neues|neuer|grosse|grossen)\b/gi);
+  const enWords = t.match(/\b(the|and|is|are|was|were|has|have|with|after|dies|dead|reacts|slams|breaks|silence|shocking|exclusive|reveals|wife|husband|new|video|finally|years|year|love|wedding|baby|sick|mother|father|son|daughter|child|children|friend|celebrity|stars|star|passed|away|funeral|secret|truth|revealed|heartbreaking)\b/gi);
+  de += (deWords||[]).length;
+  en += (enWords||[]).length;
+  if (de > en) return "de";
+  if (en > de) return "en";
+  return "de";
+}
+function detectLangFromContext(){
+  const texts = [
+    $("selTitle").value, finalTitle, $("scriptBox").value,
+    $("ownTitle").value, $("stealKeyword").value,
+    outliers.map(o=>o.title).join(" "), channels.map(c=>c.name).join(" ")
+  ].filter(Boolean).join(" ");
+  return detectLang(texts);
+}
+function getLang(){ return detectLangFromContext(); }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+function getKey(){ return ($("apiKey").value || "").trim(); }
+function getGeminiKey(){ return ($("geminiKey").value || "").trim(); }
+function getGoogleKey(){ return ($("googleKey").value || "").trim(); }
+function getGoogleCx(){ return ($("googleCx").value || "").trim(); }
+
+// ---- Quota (same model as the niche tool) ----
+function loadQuota(){
+  try { const q = JSON.parse(localStorage.getItem("cns_quota")||"null");
+    if (q && q.day === todayStr()) quotaUsed = q.used; else quotaUsed = 0;
+  } catch(e){ quotaUsed = 0; }
+  renderQuota();
+}
+function saveQuota(){ localStorage.setItem("cns_quota", JSON.stringify({day: todayStr(), used: quotaUsed})); }
+function renderQuota(){
+  $("quotaText").textContent = quotaUsed.toLocaleString() + " / " + QUOTA_LIMIT.toLocaleString() + " units used today";
+  $("quotaFill").style.width = Math.min(100, quotaUsed/QUOTA_LIMIT*100) + "%";
+  $("quotaFill").style.background = quotaUsed/QUOTA_LIMIT > 0.8 ? "#f87171" : "#4ade80";
+  $("dashQuota").textContent = quotaUsed.toLocaleString() + " / " + QUOTA_LIMIT.toLocaleString();
+}
+function charge(units){ quotaUsed += units; saveQuota(); renderQuota(); }
+
+// ---- API helpers ----
+async function yt(path, params){
+  const key = getKey();
+  if (!key) throw new Error("API key missing.");
+  const url = API_BASE + path + "?" + new URLSearchParams(Object.assign({key}, params)).toString();
+  const res = await fetch(url);
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) {
+    if (res.status === 401) throw new Error("YouTube key ghalat hai: YouTube Data API Key dalen — Gemini key yahan nahi chalegi. (Console → Gemini Project → Credentials → 'YouTube Data API Key' → Show key, copy karke YouTube field mein paste karein.)");
+    throw new Error("YouTube API error " + res.status + ": " + ((data.error && data.error.message) || res.statusText));
+  }
+  return data;
+}
+// Friendly Gemini errors: Google's raw messages confuse users (billing
+// warnings on the wrong project key, retired model names). Map the common
+// statuses to plain language. Pure — testable.
+function geminiErrorMessage(status, rawMsg){
+  if (status === 429) return "Gemini busy hai (rate limit) — thodi der ruk kar dobara try karein.";
+  if (status === 404) return "Model ka naam badal gaya hai — Muse ko batayein.";
+  if (status === 400 || status === 403) return "Gemini key free tier wali nahi hai: AI Studio (aistudio.google.com/api-keys) se nayi key banayein — 'Gemini Project' wali key nahi, default project wali — aur yahan paste karein.";
+  return "Gemini API error " + status + ": " + (rawMsg || "");
+}
+async function callGeminiText(prompt){
+  const key = getGeminiKey();
+  if (!key) throw new Error("Gemini key missing.");
+  const res = await fetch(GEMINI_BASE + "/" + TEXT_MODEL + ":generateContent?key=" + encodeURIComponent(key), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+  });
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) throw new Error(geminiErrorMessage(res.status, (data.error && data.error.message) || res.statusText));
+  const parts = (((data.candidates||[])[0]||{}).content||{}).parts || [];
+  return parts.map(p=>p.text||"").join("\n").trim();
+}
+function cleanTitle(t){
+  return String(t||"").replace(/^["“”']+|["“”']+$/g, "").replace(/^\d+[.)]\s*/, "").trim();
+}
+
+// ================= MODULE 1 — Channels =================
+function parseChannelInput(raw){
+  const s = String(raw||"").trim();
+  if (!s) return null;
+  const mHandle = s.match(/youtube\.com\/@([^/?#]+)/i) || s.match(/^@([A-Za-z0-9._-]+)$/);
+  if (mHandle) return { kind: "handle", value: "@" + mHandle[1].replace(/^@/,"") };
+  const mCh = s.match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]{10,})/i);
+  if (mCh) return { kind: "id", value: mCh[1] };
+  const mUser = s.match(/youtube\.com\/(?:c|user)\/([^/?#]+)/i);
+  if (mUser) return { kind: "name", value: mUser[1] };
+  return { kind: "name", value: s };
+}
+async function resolveChannel(parsed){
+  if (parsed.kind === "id") {
+    const d = await yt("/channels", { part: "snippet,statistics,contentDetails", id: parsed.value });
+    charge(1);
+    if (!d.items || !d.items.length) throw new Error("Channel not found: " + parsed.value);
+    return channelFromApi(d.items[0]);
+  }
+  if (parsed.kind === "handle") {
+    const d = await yt("/channels", { part: "snippet,statistics,contentDetails", forHandle: parsed.value });
+    charge(1);
+    if (!d.items || !d.items.length) throw new Error("Channel not found: " + parsed.value);
+    return channelFromApi(d.items[0]);
+  }
+  // plain name / /c/ /user/ — search type=channel
+  const d = await yt("/search", { part: "snippet", q: parsed.value, type: "channel", maxResults: 5 });
+  charge(100);
+  const item = (d.items||[])[0];
+  if (!item) throw new Error("Channel not found: " + parsed.value);
+  const d2 = await yt("/channels", { part: "snippet,statistics,contentDetails", id: item.snippet.channelId });
+  charge(1);
+  return channelFromApi(d2.items[0]);
+}
+function channelFromApi(c){
+  return { id: c.id, name: c.snippet.title, url: "https://www.youtube.com/channel/" + c.id,
+    subs: +c.statistics.subscriberCount || 0, videos: +c.statistics.videoCount || 0,
+    uploads: (c.contentDetails && c.contentDetails.relatedPlaylists && c.contentDetails.relatedPlaylists.uploads) || ("UU" + c.id.slice(2)) };
+}
+function renderChannels(){
+  const el = $("chList");
+  if (!channels.length) { el.innerHTML = "<p class='hint'>No channels yet.</p>"; return; }
+  el.innerHTML = channels.map((c, i) =>
+    "<div class='row' style='border:1px solid #2a2f3a;border-radius:8px;padding:8px;margin-bottom:6px'>" +
+    "<span class='ch-num" + (i===0 ? " main" : "") + "'>" + (i+1) + "</span>" +
+    "<b>" + esc(c.name) + "</b> <span class='hint'>" + (i===0 ? "MAIN" : "competitor") + " · " + fmt(c.subs) + " subs · " + fmt(c.videos) + " videos</span>" +
+    "<a href='" + esc(c.url) + "' target='_blank' style='color:#7aa5ff;font-size:13px'>Open</a>" +
+    "<span style='margin-left:auto'></span>" +
+    (i>0 ? "<button class='secondary' style='padding:3px 9px' onclick='moveChannel(" + i + ",-1)'>↑</button>" : "") +
+    (i<channels.length-1 ? "<button class='secondary' style='padding:3px 9px' onclick='moveChannel(" + i + ",1)'>↓</button>" : "") +
+    "<button class='secondary' style='padding:3px 9px' onclick='removeChannel(" + i + ")'>✕</button>" +
+    "</div>"
+  ).join("");
+  markDirty();
+}
+window.removeChannel = function(i){ channels.splice(i,1); renderChannels(); log("Removed channel #" + (i+1) + "."); };
+window.moveChannel = function(i, d){ const j = i+d; if (j<0 || j>=channels.length) return; const t = channels[i]; channels[i]=channels[j]; channels[j]=t; renderChannels(); };
+
+$("addChBtn").onclick = async () => {
+  const raw = $("chInput").value.trim();
+  if (!raw) { alert("Paste a channel link or @handle first."); return; }
+  const parsed = parseChannelInput(raw);
+  if (!parsed) return;
+  const btn = $("addChBtn"); btn.disabled = true; btn.textContent = "⏳ Adding…";
+  try {
+    const c = await resolveChannel(parsed);
+    if (channels.some(x => x.id === c.id)) { alert("Channel already in the list: " + c.name); return; }
+    channels.push(c);
+    $("chInput").value = "";
+    renderChannels();
+    log("✅ Added channel #" + channels.length + ": " + c.name + " (" + fmt(c.subs) + " subs)" + (channels.length===1 ? " — MAIN" : " — competitor") + ".");
+  } catch(e){ alert("Could not add channel: " + e.message); log("❌ Add channel failed: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "＋ Add channel"; }
+};
+
+// ---- Outlier math (pure, testable) ----
+function medianOf(arr){
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a,b)=>a-b);
+  const mid = Math.floor(s.length/2);
+  return s.length % 2 ? s[mid] : (s[mid-1]+s[mid])/2;
+}
+function outlierScore(views, median){ return median > 0 ? views / median : 0; }
+function daysSince(iso){ return (Date.now() - new Date(iso).getTime()) / (1000*60*60*24); }
+// Pure: last-7-days outlier candidates only. An 8-day-old video — however
+// many views it has — is never a candidate. Score = views ÷ channel
+// median; candidates at/above the threshold are returned, best first.
+function outlierCandidates(vids, median, threshold){
+  return vids.filter(v => daysSince(v.publishedAt) <= 7)
+    .map(v => ({ ...v, score: outlierScore(v.views, median), ageDays: daysSince(v.publishedAt), is7d: true }))
+    .filter(v => v.score >= threshold)
+    .sort((a,b)=>b.score-a.score);
+}
+// Pure: best video of a channel's last N uploads — no date filter, no
+// threshold. Used by "Best videos" mode when a competitor has no upload
+// in the last 7 days at all (then Outliers mode finds nothing at any
+// threshold). Returns the videos ranked by views, best first.
+function bestVideos(vids){
+  return vids.slice().sort((a,b)=>b.views-a.views)
+    .map(v => ({ ...v, score: null, ageDays: daysSince(v.publishedAt), is7d: daysSince(v.publishedAt) <= 7 }));
+}
+
+async function fetchChannelVideos(ch, perChannel){
+  // uploads playlist, newest first
+  const pl = await yt("/playlistItems", { part: "snippet,contentDetails", playlistId: ch.uploads, maxResults: Math.min(50, perChannel) });
+  charge(1);
+  const items = (pl.items||[]).map(it => ({
+    videoId: it.contentDetails.videoId,
+    title: it.snippet.title,
+    publishedAt: it.snippet.publishedAt
+  }));
+  if (!items.length) return [];
+  const vids = items.map(i => i.videoId);
+  const vd = await yt("/videos", { part: "statistics", id: vids.join(",") });
+  charge(1);
+  const stats = {};
+  (vd.items||[]).forEach(v => { stats[v.id] = +v.statistics.viewCount || 0; });
+  return items.map(it => ({ ...it, views: stats[it.videoId] || 0 }));
+}
+
+$("findOutliersBtn").onclick = async () => {
+  if (!channels.length) { alert("Add at least one channel first."); return; }
+  if (!getKey()) { alert("Paste your YouTube API key in API Settings first (keys are saved in this browser only — use the same browser each time)."); return; }
+  const mode = $("findMode").value; // "outliers" | "best"
+  const threshold = +$("outThreshold").value || 50;
+  const perChannel = Math.max(5, Math.min(50, +$("outPerChannel").value || 20));
+  const bestN = Math.max(1, Math.min(50, +$("bestPerChannel").value || 10));
+  stopOutliers = false;
+  $("findOutliersBtn").disabled = true; $("stopOutliersBtn").disabled = false;
+  outliers = []; selectedOutlier = null; $("selWatch").innerHTML = ""; renderOutliers();
+  if (mode === "best") log("⭐ Finding best videos — last " + bestN + " videos per channel, ranked by views, no 7-day limit, " + channels.length + " channel(s).");
+  else log("🔥 Finding outliers — last 7 days only, threshold " + threshold + "x, " + perChannel + " videos/channel, " + channels.length + " channel(s).");
+  try {
+    for (const ch of channels) {
+      if (stopOutliers) { log("⏹ Outlier scan stopped."); break; }
+      $("outStatus").textContent = "Checking " + ch.name + " …";
+      try {
+        if (mode === "best") {
+          const vids = await fetchChannelVideos(ch, bestN);
+          if (!vids.length) { log("   " + ch.name + ": no videos found."); continue; }
+          const ranked = bestVideos(vids);
+          const best = ranked[0];
+          outliers.push({ title: best.title, videoId: best.videoId, url: "https://www.youtube.com/watch?v=" + best.videoId,
+            channelId: ch.id, channelName: ch.name, views: best.views, publishedAt: best.publishedAt,
+            ageDays: best.ageDays, score: null, is7d: best.is7d, median: null });
+          log("   " + ch.name + ": best of last " + vids.length + " videos: \"" + best.title + "\" (" + fmt(best.views) + " views, " + best.ageDays.toFixed(0) + "d old).");
+          continue;
+        }
+        const vids = await fetchChannelVideos(ch, perChannel);
+        if (!vids.length) { log("   " + ch.name + ": no recent videos found."); continue; }
+        const med = medianOf(vids.map(v => v.views));
+        const in7d = vids.filter(v => daysSince(v.publishedAt) <= 7);
+        const best7d = in7d.length ? in7d.reduce((a,b)=> b.views > a.views ? b : a) : null;
+        const cands = outlierCandidates(vids, med, threshold);
+        cands.forEach(v => {
+          outliers.push({ title: v.title, videoId: v.videoId, url: "https://www.youtube.com/watch?v=" + v.videoId,
+            channelId: ch.id, channelName: ch.name, views: v.views, publishedAt: v.publishedAt,
+            ageDays: v.ageDays, score: v.score, is7d: true, median: med });
+        });
+        log("   " + ch.name + ": " + vids.length + " videos checked, " + in7d.length + " in the last 7 days, median " + fmt(med) + " views, " + cands.length + " outlier(s) ≥ " + threshold + "x" + (best7d ? " — best last-7-days video: \"" + best7d.title + "\" (" + fmt(best7d.views) + " views)" : "") + ".");
+      } catch(e){ log("❌ " + ch.name + ": " + e.message); }
+    }
+    if (mode === "best") outliers.sort((a,b)=> b.views - a.views);
+    else outliers.sort((a,b)=> b.score - a.score);
+    // Auto-fill the top result into the title box so Rewrite works
+    // without clicking a row first.
+    if (outliers.length) {
+      selectedOutlier = outliers[0];
+      $("selTitle").value = selectedOutlier.title;
+      $("selWatch").innerHTML = "▶ Watch: <a href='" + esc(selectedOutlier.url) + "' target='_blank' style='color:#7aa5ff'>" + esc(selectedOutlier.title) + "</a>";
+      log("📌 Auto-selected top: \"" + selectedOutlier.title + "\" (" + selectedOutlier.channelName + ") — title filled in the box below.");
+    }
+    if (mode === "best") {
+      $("outStatus").textContent = outliers.length + " best video(s) found — each channel's best of its last " + bestN + " videos, ranked by views. Top title auto-filled below.";
+      log("✅ Best-videos scan done: " + outliers.length + " best video(s). Quota used today: " + quotaUsed.toLocaleString() + " / 10,000.");
+    } else {
+      $("outStatus").textContent = outliers.length + " outlier(s) ≥ " + threshold + "x found in the last 7 days across " + channels.length + " channel(s). Top title auto-filled below.";
+      log("✅ Outlier scan done: " + outliers.length + " outlier(s). Quota used today: " + quotaUsed.toLocaleString() + " / 10,000.");
+    }
+    $("dashOutliers").textContent = outliers.length;
+  } finally {
+    $("findOutliersBtn").disabled = false; $("stopOutliersBtn").disabled = true;
+    renderOutliers(); markDirty();
+  }
+};
+$("stopOutliersBtn").onclick = () => { stopOutliers = true; };
+
+function renderOutliers(){
+  const el = $("outResults");
+  if (!outliers.length) { el.innerHTML = "<p class='hint'>No results yet — add channels and press Find Outliers.</p>"; return; }
+  const mode = $("findMode") ? $("findMode").value : "outliers";
+  const top = outliers.slice(0, 20);
+  el.innerHTML = "<table><tr><th>Score</th><th>Title</th><th>Watch</th><th>Channel</th><th>Views</th><th>Published</th><th>Age</th><th>Median</th></tr>" +
+    top.map((o, i) =>
+      "<tr class='outlier-row" + (selectedOutlier===o ? " selected" : "") + "' onclick='selectOutlier(" + i + ")'>" +
+      "<td>" + (o.score==null ? "<b>—</b>" : "<b class='" + (o.score>=50 ? "pass" : "warn") + "'>" + o.score.toFixed(1) + "x</b>") + (o.is7d ? " <span class='badge hot'>7d</span>" : "") + "</td>" +
+      "<td><a href='" + esc(o.url) + "' target='_blank' style='color:#7aa5ff' onclick='event.stopPropagation()'>" + esc(o.title) + "</a></td>" +
+      "<td><a href='" + esc(o.url) + "' target='_blank' onclick='event.stopPropagation()'>▶ Watch</a></td>" +
+      "<td>" + esc(o.channelName) + "</td><td>" + fmt(o.views) + "</td>" +
+      "<td>" + (o.publishedAt ? new Date(o.publishedAt).toLocaleDateString() : "—") + "</td>" +
+      "<td>" + (o.ageDays != null ? o.ageDays.toFixed(1) + "d" : "—") + "</td><td>" + (o.median==null ? "—" : fmt(o.median)) + "</td></tr>"
+    ).join("") + "</table>" +
+    "<p class='hint'>" + (mode === "best"
+      ? "Best videos mode: each channel's last " + ($("bestPerChannel").value||10) + " videos, ranked by views — no 7-day limit, no 50x threshold. A best video is not necessarily a 50x outlier — watch it before copying. ▶ Watch opens the video in a new tab. Click a row to select its title."
+      : "Only videos published in the last 7 days are outlier candidates. Score = video views ÷ channel median views (median of the last " + ($("outPerChannel").value||20) + " uploads). “7d” = published in the last 7 days. ▶ Watch opens the video in a new tab so you can verify it. Click a row to select its title.") + "</p>";
+}
+window.selectOutlier = function(i){
+  selectedOutlier = outliers[i];
+  $("selTitle").value = selectedOutlier.title;
+  $("selWatch").innerHTML = "▶ Watch: <a href='" + esc(selectedOutlier.url) + "' target='_blank' style='color:#7aa5ff'>" + esc(selectedOutlier.title) + "</a>";
+  renderOutliers();
+  log("📌 Selected: \"" + selectedOutlier.title + "\" (" + (selectedOutlier.score==null ? "best video, " + fmt(selectedOutlier.views) + " views" : selectedOutlier.score.toFixed(1) + "x") + ", " + selectedOutlier.channelName + ").");
+};
+
+// Copy the selected title (auto-filled after a scan, or pasted) — so it
+// can be pasted into the Gemini box if needed.
+$("copyTitleBtn").onclick = async () => {
+  const t = $("selTitle").value.trim();
+  if (!t) { alert("Copy karne ke liye koi title nahi hai — pehle scan karein ya title paste karein."); return; }
+  try { await navigator.clipboard.writeText(t); }
+  catch(e){ $("selTitle").select(); try { document.execCommand("copy"); } catch(e2){} }
+  const btn = $("copyTitleBtn"); const old = btn.textContent; btn.textContent = "✓ Copied";
+  setTimeout(()=>{ btn.textContent = old; }, 1500);
+  log("📋 Title copied: \"" + t + "\"");
+};
+
+// ---- Gemini title rewrite (10% rule) ----
+function buildRewritePrompt(title, langCode){
+  const lang = langLabel(langCode);
+  return "Rewrite this YouTube video title. Rules — follow them exactly:\n" +
+    "1. Do NOT change the keyword (the celebrity name / main topic words).\n" +
+    "2. Do NOT change the main format of the title.\n" +
+    "3. Change ONLY about 10% — one or two words, or the angle. Keep it a breaking-news celebrity title: celebrity name + a strong verb (REACTS / SLAMS / BREAKS SILENCE / DIES / SPOTTED) + the event.\n" +
+    "4. Write the title in " + lang + " only.\n" +
+    "Title: " + title + "\n" +
+    "Return ONLY the new title, no explanation, no quotes, no extra text.";
+}
+async function rewriteTitle(title){
+  const langCode = getLang();
+  log("🌐 Language auto-detected: " + langLabel(langCode) + ".");
+  const out = await callGeminiText(buildRewritePrompt(title, langCode));
+  return cleanTitle(out.split("\n").filter(Boolean)[0] || out);
+}
+$("rewriteBtn").onclick = async () => {
+  const t = $("selTitle").value.trim();
+  if (!t) { alert("Select an outlier title or paste one first."); return; }
+  if (!getGeminiKey()) { alert("Paste your Gemini API key in API Settings first (keys are saved in this browser only — use the same browser each time)."); return; }
+  const btn = $("rewriteBtn"); btn.disabled = true; btn.textContent = "⏳ Rewriting…";
+  try {
+    const nt = await rewriteTitle(t);
+    $("rewriteOut").innerHTML = "<p>Original: <b>" + esc(t) + "</b></p><p>New (10% change): <b class='pass'>" + esc(nt) + "</b></p>" +
+      "<div class='row'><button class='secondary' onclick='useTitle(this)' data-title='" + esc(nt).replace(/'/g,"&#39;") + "'>Use as final title</button></div>";
+    log("✨ Rewrote title (10%): \"" + nt + "\"");
+  } catch(e){ alert("Rewrite failed: " + e.message); log("❌ Rewrite failed: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "✨ Rewrite with Gemini (10%)"; }
+};
+window.useTitle = function(btn){
+  setFinalTitle(btn.getAttribute("data-title") || "");
+};
+
+// ---- Title Stealer ----
+$("stealBtn").onclick = async () => {
+  const niche = $("stealNiche").value.trim();
+  const kw = $("stealKeyword").value.trim();
+  if (!niche) { alert("Type the other niche to steal formats from."); return; }
+  if (!kw) { alert("Type our celebrity / keyword."); return; }
+  if (!getKey()) { alert("Paste your YouTube API key in API Settings first (keys are saved in this browser only — use the same browser each time)."); return; }
+  const btn = $("stealBtn"); btn.disabled = true; btn.textContent = "⏳ Searching…";
+  try {
+    const lang = LANGS[getLang()] || LANGS.de;
+    const monthAgo = new Date(Date.now() - 30*24*3600*1000).toISOString();
+    const s = await yt("/search", { part: "snippet", q: niche, type: "video", order: "viewCount",
+      publishedAfter: monthAgo, maxResults: 10, relevanceLanguage: lang.relevance, regionCode: lang.region });
+    charge(100);
+    const items = (s.items||[]).filter(it => it.id && it.id.videoId);
+    if (!items.length) { $("stealResults").innerHTML = "<p class='hint'>No viral titles found for that niche.</p>"; return; }
+    const ids = items.map(it => it.id.videoId).join(",");
+    const vd = await yt("/videos", { part: "statistics", id: ids });
+    charge(1);
+    const views = {}; (vd.items||[]).forEach(v => { views[v.id] = +v.statistics.viewCount || 0; });
+    const rows = items.map(it => ({ title: it.snippet.title, ch: it.snippet.channelTitle,
+      views: views[it.id.videoId] || 0, url: "https://www.youtube.com/watch?v=" + it.id.videoId }))
+      .sort((a,b)=>b.views-a.views).slice(0,5);
+    window._stealRows = rows;
+    $("stealResults").innerHTML = "<p class='hint'>Top viral formats in “" + esc(niche) + "” — click one to adapt it with “" + esc(kw) + "”:</p>" +
+      rows.map((r, i) => "<div class='row' style='border:1px solid #2a2f3a;border-radius:8px;padding:8px;margin-bottom:6px'>" +
+        "<b>" + fmt(r.views) + " views</b> <span>" + esc(r.title) + "</span> <span class='hint'>— " + esc(r.ch) + "</span>" +
+        "<button class='secondary' style='margin-left:auto' onclick='stealAdapt(" + i + ")'>Adapt this format</button></div>").join("");
+    log("🔎 Title Stealer: " + rows.length + " viral formats found in “" + niche + "”.");
+  } catch(e){ alert("Steal search failed: " + e.message); log("❌ Steal search failed: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "🔎 Steal formats"; }
+};
+window.stealAdapt = async function(i){
+  const row = (window._stealRows||[])[i];
+  const kw = $("stealKeyword").value.trim();
+  if (!row || !kw) return;
+  if (!getGeminiKey()) { alert("Paste your Gemini API key in API Settings first (keys are saved in this browser only — use the same browser each time)."); return; }
+  try {
+    const langCode = getLang();
+    const prompt = "Steal this viral YouTube title FORMAT and ANGLE from another niche, and adapt it to OUR celebrity keyword. Rules — follow them exactly:\n" +
+      "1. Keep the exact sentence format and angle of the original title.\n" +
+      "2. Put OUR keyword in it: " + kw + ". Do NOT change our keyword.\n" +
+      "3. Change ONLY about 10% overall — the format stays the same.\n" +
+      "4. Celebrity title structure: celebrity name + a strong verb (REACTS / SLAMS / BREAKS SILENCE / DIES / SPOTTED) + the event.\n" +
+      "5. Write the title in " + langLabel(langCode) + " only.\n" +
+      "Original title: " + row.title + "\n" +
+      "Return ONLY the new title, no explanation, no quotes, no extra text.";
+    const nt = cleanTitle((await callGeminiText(prompt)).split("\n").filter(Boolean)[0] || "");
+    $("stealResults").innerHTML += "<p>Adapted: <b class='pass'>" + esc(nt) + "</b></p>" +
+      "<div class='row'><button class='secondary' onclick='useTitle(this)' data-title='" + esc(nt).replace(/'/g,"&#39;") + "'>Use as final title</button></div>";
+    log("✨ Title Stealer adapted: \"" + nt + "\"");
+  } catch(e){ alert("Adapt failed: " + e.message); log("❌ Adapt failed: " + e.message); }
+};
+$("ownTitleBtn").onclick = async () => {
+  const t = $("ownTitle").value.trim();
+  if (!t) { alert("Paste your own title first."); return; }
+  if (!getGeminiKey()) { alert("Paste your Gemini API key in API Settings first (keys are saved in this browser only — use the same browser each time)."); return; }
+  const btn = $("ownTitleBtn"); btn.disabled = true; btn.textContent = "⏳ Rewriting…";
+  try {
+    const nt = await rewriteTitle(t);
+    $("stealResults").innerHTML += "<p>Your title → <b class='pass'>" + esc(nt) + "</b></p>" +
+      "<div class='row'><button class='secondary' onclick='useTitle(this)' data-title='" + esc(nt).replace(/'/g,"&#39;") + "'>Use as final title</button></div>";
+    log("✨ Own title rewritten (10%): \"" + nt + "\"");
+  } catch(e){ alert("Rewrite failed: " + e.message); log("❌ Rewrite failed: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "✨ Rewrite my title (10%)"; }
+};
+
+function setFinalTitle(t){
+  finalTitle = cleanTitle(t);
+  $("finalTitle").textContent = finalTitle || "— no title yet —";
+  $("finalTitleEdit").value = finalTitle;
+  $("dashTitle").textContent = finalTitle || "—";
+  markDirty();
+  log("📌 Final title: \"" + finalTitle + "\"");
+}
+$("saveTitleBtn").onclick = () => {
+  const t = $("finalTitleEdit").value.trim();
+  if (!t) { alert("Type a final title first."); return; }
+  setFinalTitle(t);
+  saveProject(true);
+};
+
+// ================= MODULE 2 — Script → Voiceover (Gemini TTS) =================
+// Gemini TTS returns RAW PCM (24kHz, 16-bit, mono, no header) as base64.
+// We chunk the script (~900 chars per call), call the API per chunk,
+// concatenate the PCM, and wrap it in a WAV header in-browser.
+function splitScriptChunks(text, maxLen){
+  maxLen = maxLen || 900;
+  const sentences = String(text).match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [];
+  const chunks = [];
+  let cur = "";
+  sentences.forEach(s => {
+    const t = s.trim();
+    if (!t) return;
+    if ((cur + " " + t).trim().length > maxLen && cur) { chunks.push(cur.trim()); cur = t; }
+    else cur = (cur + " " + t).trim();
+  });
+  if (cur.trim()) chunks.push(cur.trim());
+  return chunks.length ? chunks : (text.trim() ? [text.trim()] : []);
+}
+function base64ToBytes(b64){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function pcmToWav(pcmBytes, sampleRate){
+  // 44-byte WAV header + raw 16-bit mono PCM
+  const dataLen = pcmBytes.length;
+  const buf = new ArrayBuffer(44 + dataLen);
+  const v = new DataView(buf);
+  const wstr = (off, s) => { for (let i=0;i<s.length;i++) v.setUint8(off+i, s.charCodeAt(i)); };
+  wstr(0, "RIFF"); v.setUint32(4, 36 + dataLen, true); wstr(8, "WAVE");
+  wstr(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, 1, true); // mono
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2, true); // byte rate
+  v.setUint16(32, 2, true); // block align
+  v.setUint16(34, 16, true); // bits per sample
+  wstr(36, "data"); v.setUint32(40, dataLen, true);
+  new Uint8Array(buf, 44).set(pcmBytes);
+  return new Blob([buf], { type: "audio/wav" });
+}
+function wavDurationSec(pcmBytes, sampleRate){ return pcmBytes.length / 2 / sampleRate; }
+
+async function ttsChunk(text, voiceName, style){
+  const key = getGeminiKey();
+  const res = await fetch(GEMINI_BASE + "/" + TTS_MODEL + ":generateContent?key=" + encodeURIComponent(key), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: style + text }] }],
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
+      }
+    })
+  });
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) {
+    const msg = (data.error && data.error.message) || res.statusText;
+    const err = new Error(geminiErrorMessage(res.status, msg));
+    err.status = res.status;
+    throw err;
+  }
+  const parts = (((data.candidates||[])[0]||{}).content||{}).parts || [];
+  const audio = parts.find(p => p.inlineData && p.inlineData.data);
+  if (!audio) throw new Error("Gemini TTS returned no audio.");
+  return base64ToBytes(audio.inlineData.data);
+}
+
+$("genVoiceBtn").onclick = async () => {
+  const script = $("scriptBox").value.trim();
+  if (!script) { alert("Paste a script first."); return; }
+  if (!getGeminiKey()) { alert("Paste your Gemini API key in API Settings first (keys are saved in this browser only — use the same browser each time)."); return; }
+  const voice = $("voiceSel").value || VOICE_DEFAULT;
+  const style = voiceStyleText();
+  const chunks = splitScriptChunks(script);
+  stopVoice = false;
+  $("genVoiceBtn").disabled = true; $("stopVoiceBtn").disabled = false;
+  $("voiceStatus").textContent = "Generating voice — 0/" + chunks.length + " chunks…";
+  log("🎙️ Generating voiceover (" + voice + ", " + chunks.length + " chunk(s), ~" + script.length + " chars)…");
+  try {
+    const all = [];
+    for (let i=0;i<chunks.length;i++) {
+      if (stopVoice) { log("⏹ Voice generation stopped."); return; }
+      let pcm = null, lastErr = null;
+      for (let attempt=1; attempt<=3; attempt++) {
+        try { pcm = await ttsChunk(chunks[i], voice, style); break; }
+        catch(e){
+          lastErr = e;
+          if (e.status === 429 && attempt < 3) { log("⚠️ Rate limit (429) — waiting 20s and retrying…"); await sleep(20000); }
+          else if (attempt < 3) { await sleep(3000); }
+        }
+      }
+      if (!pcm) throw lastErr || new Error("TTS failed.");
+      all.push(pcm);
+      $("voiceStatus").textContent = "Generating voice — " + (i+1) + "/" + chunks.length + " chunks…";
+      log("   chunk " + (i+1) + "/" + chunks.length + " done (" + pcm.length + " bytes PCM).");
+    }
+    const total = all.reduce((s,a)=>s+a.length,0);
+    const joined = new Uint8Array(total);
+    let off = 0; all.forEach(a => { joined.set(a, off); off += a.length; });
+    voiceBlob = pcmToWav(joined, TTS_SAMPLE_RATE);
+    voiceDuration = wavDurationSec(joined, TTS_SAMPLE_RATE);
+    if (voiceUrl) URL.revokeObjectURL(voiceUrl);
+    voiceUrl = URL.createObjectURL(voiceBlob);
+    const player = $("voicePlayer");
+    player.src = voiceUrl; player.style.display = "block";
+    $("dlVoiceBtn").disabled = false;
+    $("voiceStatus").textContent = "Voiceover ready — " + voiceDuration.toFixed(1) + "s, " + voice + ".";
+    log("✅ Voiceover ready: " + voiceDuration.toFixed(1) + "s (" + voice + ").");
+    markDirty();
+    saveVoiceToIDB();
+  } catch(e){ alert("Voice generation failed: " + e.message); log("❌ Voice generation failed: " + e.message); }
+  finally { $("genVoiceBtn").disabled = false; $("stopVoiceBtn").disabled = true; }
+};
+$("stopVoiceBtn").onclick = () => { stopVoice = true; };
+$("dlVoiceBtn").onclick = () => {
+  if (!voiceBlob) return;
+  const a = document.createElement("a");
+  a.href = voiceUrl; a.download = "voiceover-" + todayStr() + ".wav"; a.click();
+};
+$("voiceUpload").onchange = async (ev) => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  voiceBlob = f;
+  saveVoiceToIDB();
+  if (voiceUrl) URL.revokeObjectURL(voiceUrl);
+  voiceUrl = URL.createObjectURL(f);
+  const player = $("voicePlayer");
+  player.src = voiceUrl; player.style.display = "block";
+  $("dlVoiceBtn").disabled = false;
+  player.onloadedmetadata = () => {
+    voiceDuration = player.duration || 0;
+    $("voiceStatus").textContent = "Uploaded voice ready — " + voiceDuration.toFixed(1) + "s (" + esc(f.name) + ").";
+    log("⬆ Uploaded voice: " + f.name + " (" + voiceDuration.toFixed(1) + "s).");
+    markDirty();
+    saveVoiceToIDB();
+  };
+  log("⬆ Uploaded voice: " + f.name + ".");
+};
+// ---- Music (optional, uploaded file, mixed under the voiceover) ----
+$("musicUpload").onchange = (ev) => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  musicBlob = f; musicName = f.name;
+  if (musicUrl) URL.revokeObjectURL(musicUrl);
+  musicUrl = URL.createObjectURL(f);
+  const mp = $("musicPlayer");
+  mp.src = musicUrl; mp.volume = musicVolume;
+  $("musicName").textContent = "🎵 " + f.name;
+  $("removeMusicBtn").disabled = false;
+  log("🎵 Music uploaded: " + f.name + " (volume " + Math.round(musicVolume*100) + "%).");
+  markDirty();
+};
+$("removeMusicBtn").onclick = () => {
+  musicBlob = null; musicName = "";
+  if (musicUrl) { URL.revokeObjectURL(musicUrl); musicUrl = null; }
+  const mp = $("musicPlayer");
+  mp.removeAttribute("src"); if (mp.load) mp.load();
+  $("musicName").textContent = "No music yet.";
+  $("removeMusicBtn").disabled = true;
+  log("🎵 Music removed.");
+  markDirty();
+};
+$("musicVol").oninput = (ev) => {
+  musicVolume = (+ev.target.value || 0) / 100;
+  $("musicVolLabel").textContent = Math.round(musicVolume*100) + "%";
+  const mp = $("musicPlayer"); if (mp) mp.volume = musicVolume;
+};
+
+// ================= MODULE 3 — Scenes / Timeline / Export =================
+const STOPWORDS = new Set(("the a an and or of to in on for with bei und der die das ein eine von zu im den des ist war sind wurde wird nach vor aus bei mit sich als auch nur noch schon sehr mehr oder aber wenn dann so wie was wer wo wann warum denn doch nur mal schon bereits wieder gegen über unter durch ohne zwischen von vom zum zur beim seit bis nach bei dem einen einem einer kein keine keinen dieser diese dieses diesen diesem jener welche welcher welches allen alle alles viele viel man es er sie ihr ihre ihren ihrem seiner seinem seinen meiner deinen unser euer uns euch mich dich mir dir ihn ihm ihnen ich du wir sein haben hat hatte kann muss soll will darf werden gewesen nicht ja nein am ab an auf für um ob dass weil obwohl während bevor nachdem sobald falls damit sodass sowie sowohl entweder weder heute morgen gestern jetzt hier dort da wohin woher wieso weshalb wen wem wessen sagte sagt spricht sprach it its this that these those he she they his her their our your my is are was were be been has have had will would can could should do does did not no yes but if then than too very just about into over after before between through during under again once here there when where why how all any both each few most other some such only own same said says".split(" ")));
+function sceneKeywords(text){
+  const words = String(text).replace(/[^A-Za-zÀ-ÿ0-9 ]/g, " ").split(/\s+/)
+    .filter(w => w.length > 2 && !STOPWORDS.has(w.toLowerCase()));
+  const seen = [];
+  words.forEach(w => { const l = w.toLowerCase(); if (!seen.includes(l)) seen.push(l); });
+  return seen.slice(0, 4).join(" ");
+}
+const SCENE_WORDS = 10; // ~10 words ≈ 4 seconds of speech per scene
+// Split one line into ~4s scenes: sentences first, then pack words greedily;
+// a long sentence splits by words. Never returns an empty scene. Pure.
+function splitLineIntoScenes(line){
+  const sentences = String(line).match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [];
+  const out = [];
+  let cur = "";
+  const push = () => { if (cur.trim()) out.push(cur.trim()); cur = ""; };
+  sentences.forEach(s => {
+    const words = s.trim().split(/\s+/).filter(Boolean);
+    words.forEach(w => {
+      if (cur && cur.split(/\s+/).length >= SCENE_WORDS) push();
+      cur = cur ? cur + " " + w : w;
+    });
+  });
+  push();
+  return out;
+}
+function splitScriptScenes(script){
+  const out = [];
+  const defSrc = ($("defaultPhotoSrc") && $("defaultPhotoSrc").value) || "wikimedia";
+  String(script).split(/\n+/).map(s=>s.trim()).filter(Boolean).forEach(line => {
+    splitLineIntoScenes(line).forEach(text => out.push({ text, kw: sceneKeywords(text), img: "", imgName: "", img2: "", img2Name: "", layout: "single", src: defSrc, dur: 4, zoom: "in", pan: "center", transition: "fade" }));
+  });
+  return out;
+}
+function defaultSceneDur(){
+  if (voiceDuration > 0 && scenes.length) return Math.max(2, +(voiceDuration / scenes.length).toFixed(1));
+  return 4;
+}
+// Photo counter: Wikimedia picks + uploads combined (both image slots).
+function countPhotos(list){
+  return (list||[]).reduce((s, sc) => s + (sc.img ? 1 : 0) + (sc.img2 ? 1 : 0), 0);
+}
+function updatePhotoCount(){
+  const n = countPhotos(scenes);
+  const el = $("photoCount");
+  if (el) el.textContent = "Photos collected: " + n + " (target 40–50 per project)";
+  updateScenesSummary();
+}
+// Compact scenes header (the scene cards themselves stay collapsed by
+// default — splitting and photo fetching run in the background).
+function updateScenesSummary(){
+  const el = $("scenesSummary");
+  if (!el) return;
+  const n = scenes.length;
+  const withPhoto = scenes.filter(s => s.img).length;
+  el.textContent = "Scenes (" + n + ") — Photos " + withPhoto + "/" + n;
+}
+function setPhotoProgress(t){
+  const el = $("photoProgress");
+  if (el) el.textContent = t || "";
+}
+// Editing-style presets (pure mapping, testable).
+function presetSettings(preset){
+  if (preset === "zoomin") return { zoom: "in", transition: "fade", layout: null };
+  if (preset === "zoomout") return { zoom: "out", transition: "fade", layout: null };
+  if (preset === "static") return { zoom: "none", transition: "cut", layout: null };
+  if (preset === "split") return { zoom: null, transition: null, layout: "split" };
+  if (preset === "single") return { zoom: null, transition: null, layout: "single" };
+  return null;
+}
+// Editing mode: "auto" applies the selected preset to each scene as its photo
+// arrives; "manual" applies nothing automatically — the user adjusts each
+// scene's own controls. Default preset is Slow zoom in.
+let editingMode = "auto";
+let currentPreset = "zoomin";
+function applyPresetToScene(sc, preset){
+  const s = presetSettings(preset);
+  if (!s || !sc) return false;
+  if (s.zoom) sc.zoom = s.zoom;
+  if (s.transition) sc.transition = s.transition;
+  if (s.layout) sc.layout = s.layout;
+  return true;
+}
+window.applyStyleAll = function(preset){
+  if (!presetSettings(preset)) return;
+  currentPreset = preset;
+  if (!scenes.length) { alert("Split the script into scenes first."); return; }
+  scenes.forEach(sc => applyPresetToScene(sc, preset));
+  renderScenes();
+  log("🎬 Style applied to all " + scenes.length + " scene(s): " + preset + ".");
+  markDirty();
+};
+function syncEditingModeUI(){
+  const a = $("editModeAuto"), m = $("editModeManual");
+  if (a) a.checked = (editingMode === "auto");
+  if (m) m.checked = (editingMode === "manual");
+}
+
+// Shared by the manual button and the auto-split on script input.
+function doSplitScenes(auto){
+  const script = $("scriptBox").value.trim();
+  if (!script) { if (!auto) alert("Paste a script first."); return false; }
+  scenes = splitScriptScenes(script);
+  const d = defaultSceneDur();
+  scenes.forEach(s => { s.dur = d; });
+  renderScenes();
+  log((auto ? "✂️ Auto-split" : "✂️ Split") + " script into " + scenes.length + " scene(s), " + d + "s each" + (voiceDuration>0 ? " (from " + voiceDuration.toFixed(1) + "s voiceover)" : "") + ".");
+  markDirty();
+  scheduleAutoFetch();
+  return true;
+}
+$("splitScenesBtn").onclick = () => { doSplitScenes(false); };
+
+// ---- Photo fetching: retry + fallback + auto-fetch ----
+// Wikimedia flags rapid bursts as automated traffic (HTTP 429 "We suspect
+// this request is automated"). Retry 429/503 with backoff, and pace scene
+// requests well apart (PHOTO_FETCH_GAP_MS).
+let PHOTO_FETCH_GAP_MS = 1500;
+let AUTO_FETCH_DELAY_MS = 800;
+// Retry knobs (module-level so tests can shorten them; production values
+// are the defaults). A stalled request aborts after FETCH_TIMEOUT_MS and
+// counts as a retryable failure — it must never hang forever.
+let FETCH_RETRY_DELAYS = [2000, 5000, 10000];
+let FETCH_TIMEOUT_MS = 25000;
+async function fetchWithRetry(url, opts){
+  opts = opts || {};
+  const label = opts.label || "Wikimedia";
+  const tries = opts.tries || 3;
+  const delays = opts.delays || FETCH_RETRY_DELAYS;
+  const timeoutMs = opts.timeoutMs || FETCH_TIMEOUT_MS;
+  let lastErr = null;
+  for (let a = 0; a < tries; a++){
+    let res = null;
+    const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try { res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined); }
+    catch(e){
+      const timedOut = e && e.name === "AbortError";
+      lastErr = new Error(label + ": " + (timedOut ? "timed out after " + (timeoutMs/1000) + "s" : (e && e.message ? e.message : "Failed to fetch")) + " — request never completed");
+    }
+    finally { if (timer) clearTimeout(timer); }
+    if (res){
+      if (res.ok) return res;
+      if (res.status === 429 || res.status === 503){
+        lastErr = new Error(label + " busy (" + res.status + ") — too many requests, try again in a minute.");
+        let wait = delays[Math.min(a, delays.length - 1)];
+        try { const ra = res.headers && res.headers.get && res.headers.get("Retry-After"); if (ra) wait = Math.max(wait, (+ra || 0) * 1000); } catch(e){}
+        if (a < tries - 1) { await sleep(wait); continue; }
+        throw lastErr;
+      }
+      if (res.status === 403 && opts.friendly403) throw new Error(opts.friendly403);
+      let detail = "";
+      try { const d = await res.json(); if (d && d.error && d.error.message) detail = ": " + d.error.message; } catch(e){}
+      throw new Error(label + " error " + res.status + detail);
+    }
+    if (a < tries - 1) { await sleep(delays[Math.min(a, delays.length - 1)]); continue; }
+    throw lastErr || new Error(label + ": Failed to fetch — request never completed");
+  }
+  throw lastErr || new Error(label + ": Failed to fetch — request never completed");
+}
+// Default photo source: Google Images (auto) when the owner has pasted
+// both the Google Search API key and the Search Engine ID (cx) — Google
+// is the reliable source; Wikimedia rate-limits automated requests (429)
+// no matter how fast the connection is. Without both keys, Wikimedia
+// stays the default. Existing scenes keep their own source.
+function hasGoogleKeys(){ return !!getGoogleKey() && !!getGoogleCx(); }
+function updateDefaultPhotoSrc(){
+  const ds = $("defaultPhotoSrc"); if (!ds) return;
+  if (hasGoogleKeys()) { if (ds.value === "wikimedia") ds.value = "google-auto"; }
+  else if (ds.value === "google-auto") ds.value = "wikimedia";
+}
+function showCseHint(){ const el = $("cseHint"); if (el) { el.style.display = "block"; el.textContent = "⚠️ Google Images (auto) failed: Custom Search API is not enabled in this Google Cloud project — enable “Custom Search API” in Google Cloud Console, then try again."; } }
+function hideCseHint(){ const el = $("cseHint"); if (el) el.style.display = "none"; }
+// Try the full keyword query first; if it returns nothing, retry with the
+// first 2 words, then the first word. Errors (e.g. 429 after retries) throw.
+async function searchPhotosWithFallback(searchFn, kw){
+  const words = String(kw || "").split(/\s+/).filter(Boolean);
+  const queries = [];
+  const full = words.join(" ");
+  if (full) queries.push(full);
+  if (words.length > 2) queries.push(words.slice(0, 2).join(" "));
+  if (words.length > 1) queries.push(words[0]);
+  for (const q of queries){
+    const pics = await searchFn(q, 8);
+    if (pics && pics.length) return { pics, query: q };
+  }
+  return { pics: [], query: full };
+}
+// Cross-source fallback: try the scene's own source first, then the
+// others in order google-auto → wikimedia → wikipedia (skipping any
+// source that is not available — google-auto needs both Google keys).
+// A source that errors OR returns zero photos falls through to the next.
+// The scene only fails when EVERY available source fails. When it does,
+// the scene reports the FIRST source's error — the source the scene was
+// configured for — so the real cause stays visible (e.g. the friendly
+// Custom Search 403 message); the Activity log carries every source's
+// failure. Returns { pics, query, source, cse403 } — cse403 is true when
+// any attempt hit a Custom Search 403, so the caller can show the fix
+// hint even when a later source saved the scene.
+const PHOTO_SOURCE_DEFS = [
+  { id: "google-auto", label: "Google Images", available: () => hasGoogleKeys(), fn: googleCseSearch },
+  { id: "wikimedia", label: "Wikimedia Commons", available: () => true, fn: wikimediaSearch },
+  { id: "wikipedia", label: "Wikipedia", available: () => true, fn: wikipediaSearch },
+];
+function sourceLabel(id){ const d = PHOTO_SOURCE_DEFS.find(s => s.id === id); return d ? d.label : (id || "wikimedia"); }
+function isCse403Message(m){ return /Custom Search API/.test(m) || /error 403/.test(m); }
+async function searchPhotosWithSources(firstSrc, kw){
+  const order = [];
+  const push = (id) => { if (id && !order.includes(id)) order.push(id); };
+  push(firstSrc);
+  push("google-auto"); push("wikimedia"); push("wikipedia");
+  let firstErr = null, cse403 = false;
+  for (const id of order){
+    const def = PHOTO_SOURCE_DEFS.find(s => s.id === id);
+    if (!def || !def.available()) continue;
+    try {
+      const r = await searchPhotosWithFallback(def.fn, kw);
+      if (r.pics.length) return { pics: r.pics, query: r.query, source: id, cse403 };
+      // zero photos from this source: fall through to the next one.
+    } catch(e){
+      const m = (e && e.message) || String(e || "");
+      if (isCse403Message(m)) cse403 = true;
+      if (!firstErr) firstErr = e;
+      log("🖼️ " + def.label + " failed for “" + kw + "” — " + m);
+    }
+  }
+  const err = firstErr || new Error("No photo found for “" + kw + "” — try different keywords.");
+  err.cse403 = cse403;
+  throw err;
+}
+// Short cause label for the failure summary (counts failures by cause).
+function photoFailCause(e){
+  const m = (e && e.message) || String(e || "");
+  if (/Custom Search API/.test(m)) return "Google 403 — Custom Search API not enabled";
+  if (/error 403/.test(m)) return "Google 403 — not enabled";
+  const label = (/^(Wikimedia Commons|Wikipedia|Google Images)/.exec(m) || [])[1] || "Photo search";
+  if (/429/.test(m)) return label + " 429 — too many requests";
+  if (/503/.test(m)) return label + " 503 — temporarily unavailable";
+  if (/timed out/.test(m)) return label + " — timed out";
+  if (/Failed to fetch|never completed/.test(m)) return label + " — request never completed";
+  if (/no photo found/i.test(m)) return "No photo found";
+  return m.slice(0, 80);
+}
+// Auto-fetch photos for every scene, in the background, matching each scene.
+// Runs after every split (manual + auto-split); the "Find photos for all
+// scenes" button re-runs it for scenes still without images. A new split
+// aborts an in-flight run (photoRunId token).
+let photoRunId = 0;
+function scheduleAutoFetch(){
+  photoRunId++;
+  const id = photoRunId;
+  setTimeout(() => { if (id === photoRunId && scenes.length) autoFetchPhotos({ runId: id }); }, AUTO_FETCH_DELAY_MS);
+}
+async function autoFetchPhotos(opts){
+  opts = opts || {};
+  const runId = (opts.runId != null ? opts.runId : photoRunId);
+  const gap = (opts.gapMs != null ? opts.gapMs : PHOTO_FETCH_GAP_MS);
+  if (!scenes.length) return;
+  log("🖼️ Auto-fetching photos for " + scenes.length + " scene(s) in the background…");
+  hideCseHint();
+  setPhotoProgress("Fetching photos… 0/" + scenes.length);
+  let got = 0, failed = 0, skipped = 0, none = 0;
+  const failCauses = {};
+  for (let i = 0; i < scenes.length; i++){
+    if (runId !== photoRunId) { log("🖼️ Photo fetch stopped (scenes changed)."); setPhotoProgress(""); return; }
+    const sc = scenes[i];
+    if (!sc) continue;
+    if (sc.img) { skipped++; continue; }
+    if (sc.src === "google" || sc.src === "upload") { skipped++; log("   scene " + (i+1) + "/" + scenes.length + ": source is " + sc.src + " — skipped (manual)."); continue; }
+    const kw = (sc.kw || "").trim() || sc.text.slice(0, 40);
+    try {
+      const r = await searchPhotosWithSources(sc.src || "wikimedia", kw);
+      sc.img = r.pics[0].full || r.pics[0].thumb; sc.imgName = r.pics[0].title; sc.photoError = "";
+      if (r.source && r.source !== sc.src) { sc.src = r.source; }
+      got++;
+      if (r.cse403) showCseHint();
+      if (editingMode === "auto") applyPresetToScene(sc, currentPreset);
+      log("🖼️ Scene " + (i+1) + "/" + scenes.length + ": photo found — " + r.pics[0].title + " (via " + sourceLabel(r.source) + (r.query !== kw ? ", query “" + r.query + "”" : "") + ")");
+    } catch(e){
+      const msg = (e && e.message) || String(e || "");
+      if (/no photo found/i.test(msg)) {
+        none++;
+        sc.photoError = "No photo found for “" + kw + "” — try different keywords.";
+        log("🖼️ Scene " + (i+1) + "/" + scenes.length + ": no photo for “" + kw + "”.");
+      } else {
+        failed++;
+        const cause = photoFailCause(e);
+        failCauses[cause] = (failCauses[cause] || 0) + 1;
+        sc.photoError = "Photo search failed: " + msg;
+        log("🖼️ Scene " + (i+1) + "/" + scenes.length + ": photo search failed — " + msg);
+      }
+      if (e && e.cse403) showCseHint();
+    }
+    updatePhotoCount();
+    renderTimeline();
+    setPhotoProgress("Fetching photos… " + (i+1) + "/" + scenes.length);
+    if (i < scenes.length - 1) await sleep(gap);
+  }
+  renderScenes();
+  setPhotoProgress("Done — " + got + " photo(s) found, " + countPhotos(scenes) + " total.");
+  log("🖼️ Auto photos done: " + got + " photo(s) found, " + none + " scene(s) with no photo, " + failed + " failed, " + skipped + " skipped. Photos collected: " + countPhotos(scenes) + ".");
+  if (failed) {
+    const parts = Object.entries(failCauses).sort((a, b) => b[1] - a[1]).map(([c, n]) => c + " (" + n + ")");
+    log("🖼️ " + failed + " failed — most common: " + parts.join(", ") + ".");
+  }
+  markDirty();
+}
+
+async function wikimediaSearch(kw, limit){
+  const url = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*" +
+    "&generator=search&gsrsearch=" + encodeURIComponent(kw) + "&gsrnamespace=6&gsrlimit=" + (limit||8) +
+    "&prop=imageinfo&iiprop=url&iiurlwidth=1280";
+  const res = await fetchWithRetry(url, { label: "Wikimedia Commons" });
+  const data = await res.json();
+  const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+  return pages.filter(p => p.imageinfo && p.imageinfo[0] && p.imageinfo[0].thumburl)
+    .map(p => ({ thumb: p.imageinfo[0].thumburl, url: p.imageinfo[0].url, title: p.title.replace(/^File:/,"") }));
+}
+function googleImagesUrl(kw){
+  return "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(kw);
+}
+function wikipediaApiUrl(kw, lang){
+  const l = (lang === "de" || lang === "ja" || lang === "en") ? lang : "en";
+  return "https://" + l + ".wikipedia.org/w/api.php?action=query&format=json&origin=*" +
+    "&generator=search&gsrsearch=" + encodeURIComponent(kw) + "&gsrnamespace=0&gsrlimit=5" +
+    "&prop=pageimages&piprop=thumbnail&pithumbsize=1280";
+}
+async function wikipediaSearch(kw, limit){
+  const url = wikipediaApiUrl(kw, getLang());
+  const res = await fetchWithRetry(url, { label: "Wikipedia" });
+  const data = await res.json();
+  const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+  return pages.filter(p => p.thumbnail && p.thumbnail.source)
+    .map(p => ({ thumb: p.thumbnail.source, url: "https://" + getLang() + ".wikipedia.org/wiki/" + encodeURIComponent(p.title.replace(/ /g, "_")), title: p.title }))
+    .slice(0, limit || 8);
+}
+// Google Images (auto) via the Google Custom Search JSON API — the only
+// real API route from a static page (google.com/search has no CORS).
+// Needs a Google Search API key + a Search Engine ID (cx) in API Settings.
+// Returns {thumb, full, url, title} per result; auto-fetch attaches `full`.
+function googleCseUrl(kw, limit){
+  return "https://customsearch.googleapis.com/customsearch/v1?key=" + encodeURIComponent(getGoogleKey()) +
+    "&cx=" + encodeURIComponent(getGoogleCx()) + "&q=" + encodeURIComponent(kw) +
+    "&searchType=image&imgSize=xlarge&imgType=photo&num=" + (limit || 5);
+}
+async function googleCseSearch(kw, limit){
+  const key = getGoogleKey(), cx = getGoogleCx();
+  if (!key || !cx) throw new Error("Google Images (auto) ke liye Google Search API key aur Search Engine ID (cx) dono API Settings mein dalen.");
+  const res = await fetchWithRetry(googleCseUrl(kw, limit), { label: "Google Images",
+    friendly403: "Google Search API is project mein enabled nahi hai — Google Cloud Console mein 'Custom Search API' enable karein, phir dobara try karein." });
+  const data = await res.json().catch(()=>({}));
+  return (data.items || []).filter(it => it.link).map(it => ({
+    thumb: (it.image && it.image.thumbnailLink) || it.link,
+    full: it.link, url: it.link, title: it.title || ""
+  }));
+}
+window.googleImagesSearch = function(idx){
+  const sc = scenes[idx];
+  if (!sc) return;
+  const kw = (sc.kw || "").trim() || (sc.text || "").slice(0, 40);
+  window.open(googleImagesUrl(kw), "_blank");
+  log("🔎 Scene " + (idx+1) + ": Google Images opened for “" + kw + "” — download the photo and upload it into the scene (copyright risk: Google photos are mostly copyrighted).");
+};
+async function findPhotosForScene(idx, slot){
+  slot = slot || 1;
+  const sc = scenes[idx];
+  if (!sc) return;
+  const src = sc.src || "wikimedia";
+  if (src === "google") { googleImagesSearch(idx); return; }
+  if (src === "upload") { alert("Use the Upload image button for this scene."); return; }
+  const kw = (sc.kw || "").trim();
+  if (!kw) { alert("Type photo keywords for this scene first."); return; }
+  const box = $("thumbs-" + idx + (slot === 2 ? "-2" : ""));
+  if (box) box.innerHTML = "<p class='hint'>Searching photos for “" + esc(kw) + "”…</p>";
+  hideCseHint();
+  try {
+    const r = await searchPhotosWithSources(src, kw);
+    const pics = r.pics;
+    sc.photoError = "";
+    if (r.source && r.source !== sc.src) { sc.src = r.source; }
+    if (r.cse403) showCseHint();
+    window._pics = window._pics || {};
+    window._pics[idx + "-" + slot] = pics;
+    if (r.source === "google-auto") {
+      // Google Images (auto): attach the first result right away — no click needed.
+      if (slot === 2) { sc.img2 = pics[0].full || pics[0].thumb; sc.img2Name = pics[0].title; }
+      else { sc.img = pics[0].full || pics[0].thumb; sc.imgName = pics[0].title; }
+      renderScenes();
+      log("🖼️ Scene " + (idx+1) + (slot === 2 ? " (2nd photo)" : "") + ": Google photo auto-attached — " + pics[0].title + ". " + pics.length + " photo(s) found — click a thumbnail to change it.");
+    } else {
+      log("🖼️ Scene " + (idx+1) + (slot === 2 ? " (2nd photo)" : "") + ": " + pics.length + " photo(s) for “" + kw + "” (" + r.source + (r.query !== kw ? ", query “" + r.query + "”" : "") + "). Click a thumbnail to attach it.");
+    }
+    const box2 = $("thumbs-" + idx + (slot === 2 ? "-2" : ""));
+    if (box2) box2.innerHTML = pics.map((p, i) =>
+      "<img src='" + esc(p.thumb) + "' alt='" + esc(p.title) + "' title='" + esc(p.title) + "' onclick='pickPhoto(" + idx + "," + i + "," + slot + ")'>"
+    ).join("");
+    renderTimeline(); updatePhotoCount(); markDirty();
+  } catch(e){
+    const msg = (e && e.message) || String(e || "");
+    if (/no photo found/i.test(msg)) {
+      if (box) box.innerHTML = "<p class='hint'>No photos found for “" + esc(kw) + "” — try different keywords.</p>";
+      sc.photoError = "No photo found for “" + kw + "” — try different keywords.";
+      log("🖼️ Scene " + (idx+1) + ": no photo for “" + kw + "”.");
+    } else {
+      if (box) box.innerHTML = "<p class='hint'>Photo search failed: " + esc(msg) + "</p>";
+      sc.photoError = "Photo search failed: " + msg;
+      log("🖼️ Scene " + (idx+1) + ": photo search failed — " + msg);
+    }
+    if (e && e.cse403) showCseHint();
+  }
+}
+window.pickPhoto = function(idx, i, slot){
+  slot = slot || 1;
+  const pics = (window._pics||{})[(idx + "-" + slot)] || (window._pics||{})[idx] || [];
+  const p = pics[i];
+  if (!p || !scenes[idx]) return;
+  if (slot === 2) { scenes[idx].img2 = p.full || p.thumb; scenes[idx].img2Name = p.title; }
+  else { scenes[idx].img = p.full || p.thumb; scenes[idx].imgName = p.title; }
+  renderScenes(); renderTimeline();
+  log("🖼️ Scene " + (idx+1) + (slot === 2 ? " 2nd photo" : " photo") + ": " + p.title);
+  markDirty();
+};
+window.sceneImgUpload = function(idx, input, slot){
+  slot = slot || 1;
+  const f = input.files && input.files[0];
+  if (!f || !scenes[idx]) return;
+  const r = new FileReader();
+  r.onload = () => {
+    if (slot === 2) { scenes[idx].img2 = r.result; scenes[idx].img2Name = f.name; }
+    else { scenes[idx].img = r.result; scenes[idx].imgName = f.name; }
+    renderScenes(); renderTimeline();
+    log("⬆ Scene " + (idx+1) + (slot === 2 ? " uploaded 2nd image: " : " uploaded image: ") + f.name);
+    markDirty();
+  };
+  r.readAsDataURL(f);
+};
+
+function renderScenes(){
+  const el = $("sceneList");
+  updateScenesSummary();
+  updatePhotoCount();
+  if (!scenes.length) { el.innerHTML = "<p class='hint'>No scenes yet — paste a script above and split it.</p>"; return; }
+  el.innerHTML = scenes.map((sc, i) =>
+    "<div class='scene-card'>" +
+    "<div class='row'><b>Scene " + (i+1) + "</b><span class='hint'>" + sc.dur + "s · " + esc(sc.zoom) + " · " + esc(sc.pan) + " · " + esc(sc.transition) + " · " + ((sc.layout === "split") ? "split-screen" : "single") + " · " + (sc.src || "wikimedia") + "</span>" +
+    "<span style='margin-left:auto'></span>" +
+    "<button class='secondary' style='padding:3px 9px' onclick='moveScene(" + i + ",-1)'>↑</button>" +
+    "<button class='secondary' style='padding:3px 9px' onclick='moveScene(" + i + ",1)'>↓</button>" +
+    "<button class='secondary' style='padding:3px 9px' onclick='removeScene(" + i + ")'>✕</button></div>" +
+    "<textarea rows='2' oninput='editSceneText(" + i + ",this.value)'>" + esc(sc.text) + "</textarea>" +
+    "<div class='grid'>" +
+    "<div><label>Photo keywords</label><input value='" + esc(sc.kw) + "' oninput='editSceneKw(" + i + ",this.value)'></div>" +
+    "<div><label>Duration (s)</label><input type='number' min='1' step='0.5' value='" + sc.dur + "' oninput='editSceneDur(" + i + ",this.value)'></div>" +
+    "<div><label>Zoom</label><select onchange='editSceneOpt(" + i + ",\"zoom\",this.value)'><option" + (sc.zoom==="none"?" selected":"") + ">none</option><option" + (sc.zoom==="in"?" selected":"") + ">in</option><option" + (sc.zoom==="out"?" selected":"") + ">out</option></select></div>" +
+    "<div><label>Crop / pan</label><select onchange='editSceneOpt(" + i + ",\"pan\",this.value)'><option" + (sc.pan==="center"?" selected":"") + ">center</option><option" + (sc.pan==="left"?" selected":"") + ">left</option><option" + (sc.pan==="right"?" selected":"") + ">right</option><option" + (sc.pan==="top"?" selected":"") + ">top</option><option" + (sc.pan==="bottom"?" selected":"") + ">bottom</option></select></div>" +
+    "<div><label>Transition</label><select onchange='editSceneOpt(" + i + ",\"transition\",this.value)'><option" + (sc.transition==="cut"?" selected":"") + ">cut</option><option" + (sc.transition==="fade"?" selected":"") + ">fade</option><option" + (sc.transition==="zoom"?" selected":"") + ">zoom</option></select></div>" +
+    "<div><label>Layout</label><select onchange='editSceneOpt(" + i + ",\"layout\",this.value)'><option value='single'" + ((sc.layout||"single")==="single"?" selected":"") + ">Single photo</option><option value='split'" + (sc.layout==="split"?" selected":"") + ">Split-screen (2 photos)</option></select></div>" +
+    "<div><label>Photo source</label><select onchange='editSceneOpt(" + i + ",\"src\",this.value)'><option value='wikimedia'" + ((sc.src||"wikimedia")==="wikimedia"?" selected":"") + ">Wikimedia Commons</option><option value='wikipedia'" + (sc.src==="wikipedia"?" selected":"") + ">Wikipedia</option><option value='google-auto'" + (sc.src==="google-auto"?" selected":"") + ">Google Images (auto)</option><option value='google'" + (sc.src==="google"?" selected":"") + ">Google Images (manual)</option><option value='upload'" + (sc.src==="upload"?" selected":"") + ">Upload</option></select></div>" +
+    "</div>" +
+    "<div class='row' style='margin-top:8px'>" +
+    "<button class='secondary' onclick='findPhotosForScene(" + i + ")'>🔎 Find photos</button>" +
+    "<button class='secondary' onclick='googleImagesSearch(" + i + ")'>🔎 Google Images</button>" +
+    "<label class='secondary' style='border-radius:6px;padding:9px 16px;cursor:pointer'>⬆ Upload image<input type='file' accept='image/*' style='display:none' onchange='sceneImgUpload(" + i + ",this)'></label>" +
+    (sc.imgName ? "<span class='hint'>📷 " + esc(sc.imgName) + "</span>" : "<span class='hint'>No image yet.</span>") +
+    (sc.photoError ? "<span class='hint' style='color:#f87171'> " + esc(sc.photoError) + "</span>" : "") +
+    "</div>" +
+    "<p class='hint'>⚠️ Google Images: copyright risk — Google photos are mostly copyrighted; Wikimedia is the safe source. Download the photo and upload it into the scene.</p>" +
+    ((sc.layout === "split") ? "<div class='row' style='margin-top:8px'>" +
+    "<button class='secondary' onclick='findPhotosForScene(" + i + ",2)'>🔎 Find 2nd photo</button>" +
+    "<label class='secondary' style='border-radius:6px;padding:9px 16px;cursor:pointer'>⬆ Upload 2nd image<input type='file' accept='image/*' style='display:none' onchange='sceneImgUpload(" + i + ",this,2)'></label>" +
+    (sc.img2Name ? "<span class='hint'>📷 " + esc(sc.img2Name) + "</span>" : "<span class='hint'>No 2nd image yet.</span>") +
+    "</div><div class='thumb-grid' id='thumbs-" + i + "-2'></div>" +
+    (sc.img2 ? "<img class='scene-img' src='" + esc(sc.img2) + "'>" : "") : "") +
+    "<div class='thumb-grid' id='thumbs-" + i + "'></div>" +
+    (sc.img ? "<img class='scene-img' src='" + esc(sc.img) + "'>" : "") +
+    "</div>"
+  ).join("");
+  renderTimeline();
+  updatePhotoCount();
+}
+window.moveScene = function(i, d){ const j=i+d; if (j<0||j>=scenes.length) return; const t=scenes[i]; scenes[i]=scenes[j]; scenes[j]=t; renderScenes(); markDirty(); };
+window.removeScene = function(i){ scenes.splice(i,1); renderScenes(); markDirty(); };
+window.editSceneText = function(i, v){ scenes[i].text = v; scenes[i].kw = sceneKeywords(v); markDirty(); };
+window.editSceneKw = function(i, v){ scenes[i].kw = v; markDirty(); };
+window.editSceneDur = function(i, v){ scenes[i].dur = Math.max(1, +v || 4); renderTimeline(); markDirty(); };
+window.editSceneOpt = function(i, k, v){ scenes[i][k] = v; renderScenes(); markDirty(); };
+
+$("autoPhotosBtn").onclick = async () => {
+  if (!scenes.length) { alert("Split the script into scenes first."); return; }
+  photoRunId++;
+  await autoFetchPhotos({ runId: photoRunId });
+};
+
+function renderTimeline(){
+  const el = $("timeline");
+  const withImg = scenes.filter(s => s.img);
+  if (!withImg.length) { el.innerHTML = "<p class='hint'>Timeline appears here once scenes have images.</p>"; return; }
+  el.innerHTML = scenes.map((sc, i) =>
+    "<div class='tl-block'>" + (sc.img ? "<img src='" + esc(sc.img) + "'>" : "<div style='height:80px;background:#222;display:flex;align-items:center;justify-content:center;font-size:11px;color:#888'>no image</div>") +
+    "<div class='tl-meta'>#" + (i+1) + " · " + sc.dur + "s · " + esc(sc.transition) + "<br>" + esc((sc.text||"").slice(0,40)) + "…</div></div>"
+  ).join("");
+}
+
+// ---- Renderer (shared by preview + export): Ken Burns zoom/pan, transitions ----
+const sceneImages = {}; // idx -> HTMLImageElement (loaded)
+const sceneImages2 = {}; // idx -> HTMLImageElement for the split-screen 2nd photo
+function loadSceneImage(idx, slot){
+  slot = slot || 1;
+  return new Promise((resolve) => {
+    const sc = scenes[idx];
+    if (!sc) return resolve(null);
+    const src = slot === 2 ? sc.img2 : sc.img;
+    const cache = slot === 2 ? sceneImages2 : sceneImages;
+    if (!src) return resolve(null);
+    if (cache[idx] && cache[idx].src === src) return resolve(cache[idx]);
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => { cache[idx] = im; resolve(im); };
+    im.onerror = () => resolve(null);
+    im.src = src;
+  });
+}
+function totalDuration(){ return scenes.reduce((s, sc)=> s + (+sc.dur||0), 0); }
+function sceneAt(t){
+  let acc = 0;
+  for (let i=0;i<scenes.length;i++) {
+    const d = +scenes[i].dur || 0;
+    if (t < acc + d) return { idx: i, local: t - acc, dur: d, start: acc };
+    acc += d;
+  }
+  return { idx: scenes.length-1, local: scenes.length ? (+scenes[scenes.length-1].dur||0) : 0, dur: 0, start: acc };
+}
+// Draw one image into a rectangle (x,y,w,h) with zoom + pan. p = 0..1 progress.
+function drawHalf(ctx, x, y, w, h, img, sc, p){
+  if (!img) { ctx.fillStyle = "#111"; ctx.fillRect(x, y, w, h); return; }
+  let scale = 1;
+  if (sc.zoom === "in") scale = 1 + 0.15 * p;
+  else if (sc.zoom === "out") scale = 1.15 - 0.15 * p;
+  else if (sc.transition === "zoom" && p < 0.15) scale = 1 + 0.25 * (1 - p/0.15);
+  const base = Math.max(w / img.width, h / img.height) * scale;
+  const dw = img.width * base, dh = img.height * base;
+  let dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
+  const panAmt = 0.06 * p * w;
+  if (sc.pan === "left") dx += panAmt; else if (sc.pan === "right") dx -= panAmt;
+  else if (sc.pan === "top") dy += panAmt * 0.6; else if (sc.pan === "bottom") dy -= panAmt * 0.6;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.drawImage(img, dx, dy, dw, dh); ctx.restore();
+}
+// Draw one scene: single photo, or split-screen (two photos side by side).
+function drawScene(ctx, W, H, idx, sc, p){
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  const img = sceneImages[idx] || null;
+  const img2 = sceneImages2[idx] || null;
+  if (!img && !img2) {
+    ctx.fillStyle = "#9aa3b2"; ctx.font = "28px system-ui"; ctx.textAlign = "center";
+    ctx.fillText((sc.text||"").slice(0, 60), W/2, H/2);
+    return;
+  }
+  if (sc.layout === "split") {
+    drawHalf(ctx, 0, 0, W/2, H, img, sc, p);
+    drawHalf(ctx, W/2, 0, W/2, H, img2, sc, p);
+    ctx.fillStyle = "#000"; ctx.fillRect(W/2 - 2, 0, 4, H);
+    return;
+  }
+  drawHalf(ctx, 0, 0, W, H, img, sc, p);
+}
+async function preloadSceneImages(){
+  for (let i=0;i<scenes.length;i++) {
+    await loadSceneImage(i); await loadSceneImage(i, 2);
+    // A Google image that fails to load (CORS — the host does not allow
+    // cross-origin use) must never break the export: fall back to a
+    // Wikimedia photo for that scene, or skip the photo with a log line.
+    const sc = scenes[i];
+    if (sc && sc.img && typeof sc.img === "string" && sc.img.indexOf("http") === 0 && !sceneImages[i] &&
+        (sc.src === "google-auto" || sc.src === "google")) {
+      const kw = (sc.kw || "").trim() || (sc.text || "").slice(0, 40);
+      try {
+        const r = await searchPhotosWithFallback(wikimediaSearch, kw);
+        if (r.pics.length) {
+          sc.img = r.pics[0].thumb; sc.imgName = r.pics[0].title; sc.src = "wikimedia";
+          await loadSceneImage(i);
+          log("🖼️ Scene " + (i+1) + ": Google photo failed to load — Wikimedia fallback attached: " + r.pics[0].title + ".");
+        } else {
+          log("🖼️ Scene " + (i+1) + ": Google photo failed to load and no Wikimedia photo found — photo skipped.");
+        }
+      } catch(e){
+        log("🖼️ Scene " + (i+1) + ": Google photo failed to load — fallback failed: " + (e && e.message ? e.message : e));
+      }
+      renderTimeline();
+    }
+  }
+}
+function drawFrame(ctx, W, H, t){
+  const cur = sceneAt(t);
+  const sc = scenes[cur.idx];
+  if (!sc) return;
+  const p = cur.dur ? Math.min(1, cur.local / cur.dur) : 0;
+  drawScene(ctx, W, H, cur.idx, sc, p);
+  // fade transition into the next scene (last 0.5s)
+  if (sc.transition === "fade" && cur.idx < scenes.length - 1 && cur.dur - cur.local < 0.5) {
+    const next = scenes[cur.idx+1];
+    const alpha = 1 - (cur.dur - cur.local) / 0.5;
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    drawScene(ctx, W, H, cur.idx+1, next, 0);
+    ctx.restore();
+  }
+}
+
+$("previewBtn").onclick = async () => {
+  if (!scenes.length) { alert("Split the script into scenes first."); return; }
+  stopPreview();
+  await preloadSceneImages();
+  const canvas = $("previewCanvas");
+  const ctx = canvas.getContext("2d");
+  const total = totalDuration();
+  const start = performance.now();
+  const player = $("voicePlayer");
+  if (voiceUrl) { try { player.currentTime = 0; await player.play(); } catch(e){} }
+  const mplayer = $("musicPlayer");
+  if (musicUrl) { try { mplayer.volume = musicVolume; mplayer.currentTime = 0; await mplayer.play(); } catch(e){} }
+  $("previewBtn").disabled = true; $("previewStopBtn").disabled = false;
+  log("▶ Preview playing (" + total.toFixed(1) + "s).");
+  const tick = (now) => {
+    const t = (now - start) / 1000;
+    if (t >= total) { stopPreview(); return; }
+    drawFrame(ctx, canvas.width, canvas.height, t);
+    previewRAF = requestAnimationFrame(tick);
+  };
+  previewRAF = requestAnimationFrame(tick);
+};
+function stopPreview(){
+  if (previewRAF) cancelAnimationFrame(previewRAF);
+  previewRAF = null;
+  const player = $("voicePlayer");
+  if (player && !player.paused) player.pause();
+  const mplayer = $("musicPlayer");
+  if (mplayer && !mplayer.paused) mplayer.pause();
+  $("previewBtn").disabled = false; $("previewStopBtn").disabled = true;
+}
+$("previewStopBtn").onclick = () => { stopPreview(); log("⏹ Preview stopped."); };
+
+// Export: renders the timeline to video. Export = render only (then press
+// Download video); Finalize = render + download in one click. Works with
+// or without a voiceover — scenes fall back to their per-scene seconds.
+async function exportVideo(autoDownload){
+  if (!scenes.length) { alert("Split the script into scenes first."); return; }
+  if (!scenes.some(s => s.img)) { alert("Add at least one image to a scene first."); return; }
+  const btn = $("exportBtn"); btn.disabled = true;
+  const fb = $("finalizeBtn"); if (fb) fb.disabled = true;
+  $("expStatus").textContent = "Loading images…";
+  try {
+    await preloadSceneImages();
+    const canvas = $("exportCanvas");
+    const ctx = canvas.getContext("2d");
+    const total = totalDuration();
+    const stream = canvas.captureStream(30);
+    // voiceover + music (music mixed UNDER the voiceover) into the recording
+    let audioCtx = null, audioDest = null;
+    if (voiceBlob || musicBlob) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioDest = audioCtx.createMediaStreamDestination();
+      if (voiceBlob) {
+        const ab = await voiceBlob.arrayBuffer();
+        const audioBuf = await audioCtx.decodeAudioData(ab);
+        const src = audioCtx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(audioDest);
+        src.start();
+      }
+      if (musicBlob) {
+        const mab = await musicBlob.arrayBuffer();
+        const mbuf = await audioCtx.decodeAudioData(mab);
+        const msrc = audioCtx.createBufferSource();
+        msrc.buffer = mbuf; msrc.loop = true;
+        const mgain = audioCtx.createGain();
+        mgain.gain.value = musicVolume;
+        msrc.connect(mgain); mgain.connect(audioDest);
+        msrc.start();
+      }
+      audioDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+    }
+    const mimes = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    exportMime = mimes.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+    const rec = new MediaRecorder(stream, exportMime ? { mimeType: exportMime, videoBitsPerSecond: 5000000 } : undefined);
+    const chunks = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    const done = new Promise((resolve) => { rec.onstop = resolve; });
+    rec.start(500);
+    const start = performance.now();
+    log("🎬 Exporting (" + total.toFixed(1) + "s, " + (exportMime || "default") + ") — real-time, please keep this tab open…");
+    await new Promise((resolve) => {
+      const tick = (now) => {
+        const t = (now - start) / 1000;
+        const pct = Math.min(100, Math.round(t / total * 100));
+        $("expFill").style.width = pct + "%";
+        $("expStatus").textContent = "Exporting… " + pct + "% (" + t.toFixed(0) + "s / " + total.toFixed(0) + "s)";
+        if (t >= total) { resolve(); return; }
+        drawFrame(ctx, canvas.width, canvas.height, t);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    rec.stop();
+    await done;
+    if (audioCtx) audioCtx.close();
+    exportBlob = new Blob(chunks, { type: exportMime || "video/webm" });
+    if (exportUrl) URL.revokeObjectURL(exportUrl);
+    exportUrl = URL.createObjectURL(exportBlob);
+    $("expFill").style.width = "100%";
+    $("expStatus").textContent = "Export done — " + (exportBlob.size/1048576).toFixed(1) + " MB, " + (exportMime || "video/webm") + ".";
+    $("dlVideoBtn").disabled = false;
+    log("✅ Export done: " + (exportBlob.size/1048576).toFixed(1) + " MB (" + (exportMime || "video/webm") + ").");
+    if (autoDownload) { downloadVideoFile(); }
+  } catch(e){ alert("Export failed: " + e.message); log("❌ Export failed: " + e.message); }
+  finally { btn.disabled = false; if (fb) fb.disabled = false; }
+}
+$("exportBtn").onclick = () => exportVideo(false);
+$("finalizeBtn").onclick = () => exportVideo(true);
+function downloadVideoFile(){
+  if (!exportBlob) return;
+  const ext = (exportMime && exportMime.includes("mp4")) ? "mp4" : "webm";
+  const a = document.createElement("a");
+  a.href = exportUrl; a.download = "channel-automate-" + todayStr() + "." + ext; a.click();
+}
+$("dlVideoBtn").onclick = downloadVideoFile;
+
+// ================= MODULE 4 — Project save / History / Resume =================
+// ---- Voice storage (IndexedDB) ----
+// The voiceover audio file is too big for localStorage (a ~150s WAV is
+// several MB), so it lives in IndexedDB, keyed by project id — one record
+// per project: {id, blob, name, duration, savedAt}. Everything degrades
+// gracefully: if IndexedDB is missing or a save/load fails, the project
+// still saves/loads — only the voice has to be regenerated. Nothing here
+// ever throws into the main flow.
+let projectId = null;
+function currentProjectId(){
+  if (!projectId) projectId = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  return projectId;
+}
+function idbAvailable(){ try { return typeof indexedDB !== "undefined" && !!indexedDB; } catch(e){ return false; } }
+function idbOpen(){
+  return new Promise((resolve, reject) => {
+    let req;
+    try { req = indexedDB.open("channel-automate", 1); } catch(e){ reject(e); return; }
+    req.onupgradeneeded = () => { try { req.result.createObjectStore("voices", { keyPath: "id" }); } catch(e){} };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+  });
+}
+function idbTx(db, mode, fn){
+  return new Promise((resolve, reject) => {
+    let tx, store;
+    try { tx = db.transaction("voices", mode); store = tx.objectStore("voices"); } catch(e){ reject(e); return; }
+    let req;
+    try { req = fn(store); } catch(e){ reject(e); return; }
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("IndexedDB request failed"));
+  });
+}
+async function saveVoiceToIDB(){
+  if (!voiceBlob) return;
+  if (!idbAvailable()) { log("ℹ️ Voice not stored in this browser (IndexedDB unavailable) — regenerate it after reload."); return; }
+  const id = currentProjectId();
+  try {
+    const db = await idbOpen();
+    await idbTx(db, "readwrite", (s) => s.put({ id, blob: voiceBlob, name: $("voiceSel").value || VOICE_DEFAULT, duration: voiceDuration || 0, savedAt: new Date().toISOString() }));
+    try { db.close(); } catch(e){}
+    log("💾 Voiceover saved in this browser (" + (voiceDuration ? voiceDuration.toFixed(1) + "s" : "audio") + ").");
+  } catch(e){
+    log("⚠️ Voice could not be saved in this browser (" + (e && e.message ? e.message : e) + ") — regenerate it after reload.");
+  }
+}
+async function restoreVoiceFromIDB(id){
+  if (!id || !idbAvailable()) return false;
+  try {
+    const db = await idbOpen();
+    const rec = await idbTx(db, "readonly", (s) => s.get(id));
+    try { db.close(); } catch(e){}
+    if (!rec || !rec.blob) return false;
+    if (voiceUrl) { try { URL.revokeObjectURL(voiceUrl); } catch(e){} }
+    voiceBlob = rec.blob;
+    voiceUrl = URL.createObjectURL(voiceBlob);
+    voiceDuration = rec.duration || 0;
+    const player = $("voicePlayer");
+    player.src = voiceUrl; player.style.display = "block";
+    $("dlVoiceBtn").disabled = false;
+    $("voiceStatus").textContent = "Voiceover restored — " + (voiceDuration ? voiceDuration.toFixed(1) + "s" : "audio") + ", " + (rec.name || VOICE_DEFAULT) + ".";
+    if (rec.name) $("voiceSel").value = rec.name;
+    log("↩️ Voiceover restored from this browser (" + (voiceDuration ? voiceDuration.toFixed(1) + "s" : "audio") + ").");
+    return true;
+  } catch(e){
+    log("⚠️ Voice could not be restored (" + (e && e.message ? e.message : e) + ") — regenerate it.");
+    return false;
+  }
+}
+async function deleteVoiceFromIDB(id){
+  if (!id || !idbAvailable()) return;
+  try { const db = await idbOpen(); await idbTx(db, "readwrite", (s) => s.delete(id)); try { db.close(); } catch(e){} } catch(e){}
+}
+async function clearVoicesFromIDB(){
+  if (!idbAvailable()) return;
+  try { const db = await idbOpen(); await idbTx(db, "readwrite", (s) => s.clear()); try { db.close(); } catch(e){} } catch(e){}
+}
+// Clear the in-memory voiceover + player (not the IndexedDB record).
+function clearVoiceState(){
+  if (voiceUrl) { try { URL.revokeObjectURL(voiceUrl); } catch(e){} voiceUrl = null; }
+  voiceBlob = null; voiceDuration = 0;
+  const vp = $("voicePlayer");
+  try { vp.pause(); } catch(e){}
+  vp.removeAttribute("src"); if (vp.load) vp.load();
+  vp.style.display = "none";
+  $("voiceStatus").textContent = "No voiceover yet.";
+  $("dlVoiceBtn").disabled = true;
+}
+// Write the current project to the auto-save key (cns_project) right now.
+function saveCurrentNow(){
+  try { localStorage.setItem("cns_project", JSON.stringify(collectProject())); } catch(e){}
+  projectDirty = false;
+}
+// Auto-save the current project ~1s after any change, so the script and
+// outlier survive the window being closed — on mobile, beforeunload does
+// not fire reliably when a tab is closed or killed. Writes ONLY the
+// current-project key (cns_project); the named History list is written
+// only by the manual Save project button.
+const autosaveCurrent = debounce(() => { saveCurrentNow(); }, 1000);
+function markDirty(){ projectDirty = true; autosaveCurrent(); }
+function collectProject(name){
+  return {
+    id: currentProjectId(),
+    name: name || ($("projectName").value.trim() || ("Project " + new Date().toLocaleString())),
+    title: finalTitle, script: $("scriptBox").value,
+    voice: $("voiceSel").value, voiceTone: $("voiceTone").value || "calm",
+    voiceDuration, hasVoice: !!voiceBlob, hasMusic: !!musicBlob, musicVolume,
+    editingMode, currentPreset,
+    defaultPhotoSrc: ($("defaultPhotoSrc") && $("defaultPhotoSrc").value) || "wikimedia",
+    scenes: scenes.map(s => ({ ...s })), channels: channels.map(c => ({ ...c })),
+    outliers: outliers.slice(0, 10),
+    outlier: selectedOutlier ? { title: selectedOutlier.title, url: selectedOutlier.url, videoId: selectedOutlier.videoId, channelName: selectedOutlier.channelName, score: selectedOutlier.score } : null,
+    savedAt: new Date().toISOString()
+  };
+}
+function saveProject(manual){
+  const p = collectProject();
+  try { localStorage.setItem("cns_project", JSON.stringify(p)); } catch(e){}
+  const i = projects.findIndex(x => x.name === p.name);
+  if (i >= 0) { if (projects[i].id && projects[i].id !== p.id) deleteVoiceFromIDB(projects[i].id); projects[i] = p; } else projects.unshift(p);
+  try { localStorage.setItem("cns_projects", JSON.stringify(projects)); } catch(e){}
+  projectDirty = false;
+  $("saveNote").textContent = "💾 Saved at " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) + " — " + p.name;
+  renderHistory();
+  if (manual) log("💾 Project saved: " + p.name);
+}
+$("saveProjectBtn").onclick = () => { saveProject(true); };
+function renderHistory(){
+  const el = $("historyList");
+  $("dashSaved").textContent = projects.length;
+  if (!projects.length) { el.innerHTML = "<p class='hint'>No saved projects yet.</p>"; return; }
+  el.innerHTML = projects.map((p, i) =>
+    "<div class='row' style='border:1px solid #2a2f3a;border-radius:8px;padding:8px;margin-bottom:6px'>" +
+    "<div style='flex:1;min-width:200px'>" +
+    "<b>" + esc(p.name) + "</b> <span class='hint'>" + esc(p.title||"") + " · " + new Date(p.savedAt).toLocaleString() + " · " + (p.scenes?p.scenes.length:0) + " scenes</span>" +
+    (p.outlier ? "<div style='font-size:13px;margin-top:2px'>📌 " + esc(p.outlier.title||"") + (p.outlier.channelName ? " <span class='hint'>(" + esc(p.outlier.channelName) + ")</span>" : "") + (p.outlier.url ? " <a href='" + esc(p.outlier.url) + "' target='_blank' style='color:#7aa5ff'>▶ Watch outlier</a>" : "") + "</div>" : "") +
+    (p.script ? "<div class='hint' style='font-size:13px;margin-top:2px'>📝 " + esc(String(p.script).slice(0, 80)) + (String(p.script).length > 80 ? "…" : "") + "</div>" : "") +
+    "</div>" +
+    "<span style='margin-left:auto'></span>" +
+    "<button class='secondary' style='padding:3px 9px' onclick='loadProject(" + i + ")'>Load</button>" +
+    "<button class='secondary' style='padding:3px 9px' onclick='deleteProject(" + i + ")'>✕</button>" +
+    "</div>"
+  ).join("");
+}
+window.loadProject = function(i){
+  const p = projects[i];
+  if (!p) return;
+  projectId = p.id || currentProjectId();
+  clearVoiceState();
+  $("projectName").value = p.name;
+  $("scriptBox").value = p.script || "";
+  $("voiceSel").value = p.voice || VOICE_DEFAULT;
+  $("voiceTone").value = p.voiceTone || "calm";
+  editingMode = p.editingMode || "auto";
+  currentPreset = p.currentPreset || "zoomin";
+  syncEditingModeUI();
+  if (p.defaultPhotoSrc) { const ds = $("defaultPhotoSrc"); if (ds) ds.value = p.defaultPhotoSrc; }
+  updateDefaultPhotoSrc();
+  setFinalTitle(p.title || "");
+  channels = (p.channels||[]).map(c => ({ ...c }));
+  scenes = (p.scenes||[]).map(s => ({ ...s }));
+  outliers = p.outliers || [];
+  selectedOutlier = p.outlier || null;
+  if (selectedOutlier) { $("selTitle").value = selectedOutlier.title; $("selWatch").innerHTML = "▶ Watch: <a href='" + esc(selectedOutlier.url) + "' target='_blank' style='color:#7aa5ff'>" + esc(selectedOutlier.title) + "</a>"; }
+  else { $("selTitle").value = ""; $("selWatch").innerHTML = ""; }
+  renderChannels(); renderScenes(); renderOutliers();
+  if (p.id) restoreVoiceFromIDB(p.id);
+  if (scenes.length) scheduleAutoFetch();
+  $("dashOutliers").textContent = outliers.length;
+  log("📂 Loaded project: " + p.name + " (voiceover and music files are NOT stored — regenerate or re-upload them).");
+  alert("Project loaded. Note: the voiceover and music audio files themselves are not stored in the project — regenerate or upload them again.");
+};
+window.deleteProject = function(i){
+  if (!confirm("Delete this project?")) return;
+  const old = projects[i];
+  projects.splice(i,1);
+  if (old && old.id && old.id !== projectId && !projects.some(x => x.id === old.id)) deleteVoiceFromIDB(old.id);
+  try { localStorage.setItem("cns_projects", JSON.stringify(projects)); } catch(e){}
+  renderHistory();
+};
+$("exportHistoryBtn").onclick = () => {
+  if (!projects.length) { alert("No saved projects yet."); return; }
+  const q = s => '"' + String(s==null?"":s).replace(/"/g,'""') + '"';
+  const lines = [["saved_date_time","project","final_title","script_chars","voice","voice_seconds","scenes","main_channel","competitors"].join(",")];
+  projects.forEach(p => {
+    const main = (p.channels||[])[0];
+    const comps = (p.channels||[]).slice(1).map(c => c.name).join("; ");
+    lines.push([q(new Date(p.savedAt).toLocaleString()), q(p.name), q(p.title), (p.script||"").length, q(p.voice), p.voiceDuration||"", (p.scenes||[]).length, q(main?main.name:""), q(comps)].join(","));
+  });
+  const blob = new Blob(["\ufeff" + lines.join("\n")], {type:"text/csv"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "channel-automate-history-" + todayStr() + ".csv"; a.click();
+  log("Exported history CSV (" + projects.length + " project(s)).");
+};
+// Reset the whole current working project to a blank state — selected
+// outlier, final title, script, scenes (+ photos), voiceover, music,
+// channels and export — and remove the auto-saved current project from
+// this browser, so a reload cannot bring the old result back. Saved
+// projects in History are NOT touched. API keys are NOT touched.
+function resetWorkingProject(){
+  // Stop anything still running against the old project.
+  try { stopPreview(); } catch(e){}
+  photoRunId++; // aborts any in-flight photo auto-fetch
+  stopOutliers = false; stopVoice = false;
+  // Outliers + selected title.
+  outliers = []; selectedOutlier = null;
+  $("selTitle").value = "";
+  $("selWatch").innerHTML = "";
+  $("dashOutliers").textContent = "0";
+  renderOutliers();
+  // Final title.
+  finalTitle = "";
+  $("finalTitle").textContent = "— no title yet —";
+  $("finalTitleEdit").value = "";
+  $("dashTitle").textContent = "—";
+  // Script + project name.
+  $("scriptBox").value = "";
+  $("projectName").value = "";
+  $("saveNote").textContent = "";
+  $("voiceSel").value = VOICE_DEFAULT;
+  $("voiceTone").value = "calm";
+  // Voiceover (in-memory player + stored voice file, unless a saved
+  // History entry still references the same project id).
+  clearVoiceState();
+  if (projectId) {
+    const oldId = projectId;
+    projectId = null;
+    if (!projects.some(x => x.id === oldId)) deleteVoiceFromIDB(oldId);
+  }
+  // Music.
+  if (musicUrl) { try { URL.revokeObjectURL(musicUrl); } catch(e){} musicUrl = null; }
+  musicBlob = null; musicName = ""; musicVolume = 0.15;
+  const mp = $("musicPlayer");
+  mp.removeAttribute("src"); if (mp.load) mp.load();
+  $("musicName").textContent = "No music yet.";
+  $("removeMusicBtn").disabled = true;
+  $("musicVol").value = 15;
+  $("musicVolLabel").textContent = "15%";
+  // Scenes (+ photos) and timeline.
+  scenes = [];
+  renderScenes(); // also renders the timeline + photo count
+  setPhotoProgress("");
+  // Channels.
+  channels = [];
+  renderChannels();
+  // Editing defaults.
+  editingMode = "auto"; currentPreset = "zoomin";
+  syncEditingModeUI();
+  updateDefaultPhotoSrc();
+  // Export.
+  if (exportUrl) { try { URL.revokeObjectURL(exportUrl); } catch(e){} exportUrl = null; }
+  exportBlob = null;
+  $("dlVideoBtn").disabled = true;
+  $("expStatus").textContent = "Not exported yet.";
+  $("expFill").style.width = "0%";
+  // Remove the auto-saved current project LAST, and make sure the
+  // beforeunload auto-save cannot bring it back.
+  try { localStorage.removeItem("cns_project"); } catch(e){}
+  try { autosaveCurrent.cancel(); } catch(e){}
+  projectDirty = false;
+}
+$("newProjectBtn").onclick = () => {
+  if (!confirm("Start a new project? The current outlier, title, script, scenes, voiceover and music will be cleared from this browser. Saved projects in History are kept.")) return;
+  resetWorkingProject();
+  log("🆕 New project — the previous project was cleared from this browser.");
+};
+$("clearHistoryBtn").onclick = () => {
+  if (!confirm("Clear all saved projects AND the current project? The outlier, title, script, scenes, voiceover and music on screen will be cleared too.")) return;
+  projects = [];
+  try { localStorage.removeItem("cns_projects"); } catch(e){}
+  renderHistory();
+  resetWorkingProject();
+  clearVoicesFromIDB();
+  log("🗑️ History cleared — saved projects and the current project were removed.");
+};
+
+// ---- Init / Resume ----
+// Keys auto-save to localStorage ~500ms after typing/pasting — no Save
+// press needed. (Keys are saved per browser: use the same browser each time.)
+function debounce(fn, ms){ let t = null; const f = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; f.cancel = () => { clearTimeout(t); t = null; }; return f; }
+const autosaveKey = debounce(() => { localStorage.setItem("cns_api_key", getKey()); log("YouTube key auto-saved in this browser."); }, 500);
+const autosaveGeminiKey = debounce(() => { localStorage.setItem("cns_gemini_key", getGeminiKey()); log("Gemini key auto-saved in this browser."); }, 500);
+$("apiKey").addEventListener("input", autosaveKey);
+$("geminiKey").addEventListener("input", autosaveGeminiKey);
+const autosaveGoogleKey = debounce(() => { localStorage.setItem("cns_google_key", getGoogleKey()); updateDefaultPhotoSrc(); log("Google Search key auto-saved in this browser."); }, 500);
+const autosaveGoogleCx = debounce(() => { localStorage.setItem("cns_google_cx", getGoogleCx()); updateDefaultPhotoSrc(); log("Search Engine ID (cx) auto-saved in this browser."); }, 500);
+$("googleKey").addEventListener("input", autosaveGoogleKey);
+$("googleCx").addEventListener("input", autosaveGoogleCx);
+$("saveGoogleKey").onclick = () => { localStorage.setItem("cns_google_key", getGoogleKey()); updateDefaultPhotoSrc(); log("Google Search key saved."); alert("Google Search key saved in this browser."); };
+$("clearGoogleKey").onclick = () => { localStorage.removeItem("cns_google_key"); $("googleKey").value=""; updateDefaultPhotoSrc(); log("Google Search key forgotten."); };
+$("saveGoogleCx").onclick = () => { localStorage.setItem("cns_google_cx", getGoogleCx()); updateDefaultPhotoSrc(); log("Search Engine ID saved."); alert("Search Engine ID saved in this browser."); };
+$("clearGoogleCx").onclick = () => { localStorage.removeItem("cns_google_cx"); $("googleCx").value=""; updateDefaultPhotoSrc(); log("Search Engine ID forgotten."); };
+wireKeyButtons("googleKey", "showGoogleKey", "copyGoogleKey", "Google Search");
+wireKeyButtons("googleCx", "showGoogleCx", "copyGoogleCx", "Search Engine ID");
+$("saveKey").onclick = () => { localStorage.setItem("cns_api_key", getKey()); log("YouTube key saved."); alert("Key saved in this browser."); };
+$("clearKey").onclick = () => { localStorage.removeItem("cns_api_key"); $("apiKey").value=""; log("YouTube key forgotten."); };
+$("testKey").onclick = async () => { const b = $("testKey"); b.disabled = true; b.textContent = "Testing…"; try { await yt("/channels", {part:"snippet", forHandle:"@YouTube"}); alert("✅ YouTube key OK"); log("✅ YouTube key OK"); } catch(e) { alert(e.message); log("YouTube key test failed: " + e.message); } b.disabled = false; b.textContent = "🔑 Test YouTube key"; };
+$("testGeminiKey").onclick = async () => { const b = $("testGeminiKey"); b.disabled = true; b.textContent = "Testing…"; try { await callGeminiText("Say hi"); alert("✅ Gemini key OK — free tier works"); log("✅ Gemini key OK — free tier works"); } catch(e) { alert(e.message); log("Gemini key test failed: " + e.message); } b.disabled = false; b.textContent = "🔑 Test Gemini key"; };
+$("saveGeminiKey").onclick = () => { localStorage.setItem("cns_gemini_key", getGeminiKey()); log("Gemini key saved."); alert("Gemini key saved in this browser."); };
+$("clearGeminiKey").onclick = () => { localStorage.removeItem("cns_gemini_key"); $("geminiKey").value=""; log("Gemini key forgotten."); };
+// Show/hide + copy buttons for each key field.
+function wireKeyButtons(inputId, showId, copyId, label){
+  const input = $(inputId);
+  const showBtn = $(showId);
+  if (showBtn) showBtn.onclick = () => {
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    showBtn.textContent = show ? "🙈 Hide" : "👁 Show";
+  };
+  const copyBtn = $(copyId);
+  if (copyBtn) copyBtn.onclick = async () => {
+    const v = input.value || "";
+    if (!v) { alert("No " + label + " key to copy."); return; }
+    try { await navigator.clipboard.writeText(v); }
+    catch(e){ input.select(); try { document.execCommand("copy"); } catch(e2){} }
+    copyBtn.textContent = "✓ Copied";
+    setTimeout(() => { copyBtn.textContent = "📋 Copy"; }, 1500);
+    log(label + " key copied.");
+  };
+}
+wireKeyButtons("apiKey", "showKey", "copyKey", "YouTube");
+wireKeyButtons("geminiKey", "showGeminiKey", "copyGeminiKey", "Gemini");
+$("resetQuota").onclick = () => { quotaUsed = 0; saveQuota(); renderQuota(); };
+// Auto-split: scenes appear ~1s after the user types or pastes a script —
+// no button press needed. The manual Split button still works the same way.
+const autoSplitScenes = debounce(() => { doSplitScenes(true); }, 1000);
+$("scriptBox").addEventListener("input", () => { markDirty(); autoSplitScenes(); });
+// Scenes list is collapsed by default — splitting and photo fetching run
+// in the background; only the compact header + live progress line show.
+let scenesExpanded = false;
+$("toggleScenesBtn").onclick = () => {
+  scenesExpanded = !scenesExpanded;
+  const list = $("sceneList");
+  if (list) list.style.display = scenesExpanded ? "block" : "none";
+  $("toggleScenesBtn").textContent = scenesExpanded ? "▾ Hide scenes" : "▸ Show scenes";
+};
+// Default photo source for new scenes — persisted in the saved project.
+$("defaultPhotoSrc").addEventListener("change", () => { log("🖼️ Default photo source: " + $("defaultPhotoSrc").value + "."); markDirty(); });
+// Editing mode toggle (Automatic / Manual) — persisted in the saved project.
+$("editModeAuto").addEventListener("change", () => { if ($("editModeAuto").checked) { editingMode = "auto"; log("🎬 Editing mode: Automatic — preset applies as photos arrive."); markDirty(); } });
+$("editModeManual").addEventListener("change", () => { if ($("editModeManual").checked) { editingMode = "manual"; log("🎬 Editing mode: Manual — adjust each scene yourself."); markDirty(); } });
+window.addEventListener("beforeunload", () => { if (projectDirty) saveCurrentNow(); });
+window.addEventListener("pagehide", () => { if (projectDirty) saveCurrentNow(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && projectDirty) saveCurrentNow(); });
+
+(function init(){
+  $("apiKey").value = localStorage.getItem("cns_api_key") || "";
+  $("geminiKey").value = localStorage.getItem("cns_gemini_key") || "";
+  $("googleKey").value = localStorage.getItem("cns_google_key") || "";
+  $("googleCx").value = localStorage.getItem("cns_google_cx") || "";
+  loadQuota();
+  try { projects = JSON.parse(localStorage.getItem("cns_projects")||"[]"); } catch(e){ projects = []; }
+  renderHistory();
+  // Resume: restore the last project automatically.
+  try {
+    const p = JSON.parse(localStorage.getItem("cns_project")||"null");
+    if (p && (p.title || p.script || (p.channels||[]).length)) {
+      projectId = p.id || currentProjectId();
+      $("projectName").value = p.name || "";
+      $("scriptBox").value = p.script || "";
+      $("voiceSel").value = p.voice || VOICE_DEFAULT;
+      $("voiceTone").value = p.voiceTone || "calm";
+      editingMode = p.editingMode || "auto";
+      currentPreset = p.currentPreset || "zoomin";
+      syncEditingModeUI();
+      if (p.defaultPhotoSrc) { const ds = $("defaultPhotoSrc"); if (ds) ds.value = p.defaultPhotoSrc; }
+      if (p.title) setFinalTitle(p.title);
+      channels = (p.channels||[]).map(c => ({ ...c }));
+      scenes = (p.scenes||[]).map(s => ({ ...s }));
+      outliers = p.outliers || [];
+      selectedOutlier = p.outlier || null;
+      if (selectedOutlier) { $("selTitle").value = selectedOutlier.title; $("selWatch").innerHTML = "▶ Watch: <a href='" + esc(selectedOutlier.url) + "' target='_blank' style='color:#7aa5ff'>" + esc(selectedOutlier.title) + "</a>"; }
+      renderChannels(); renderScenes(); renderOutliers();
+      if (p.id) restoreVoiceFromIDB(p.id);
+      if (scenes.length) scheduleAutoFetch();
+      $("dashOutliers").textContent = outliers.length;
+      log("↩️ Resumed last project: " + (p.name||"") + " (voiceover and music files are not stored — regenerate or re-upload them).");
+    }
+  } catch(e){}
+  updateDefaultPhotoSrc();
+  renderDashboard0();
+  function renderDashboard0(){ $("dashTitle").textContent = finalTitle || "—"; $("dashSaved").textContent = projects.length; $("dashOutliers").textContent = outliers.length; }
+  log("Ready.");
+})();
+</script>
+</body>
+</html>
